@@ -1,4 +1,5 @@
-import type { MatchPresetId } from '../types/stadium';
+import { MATCH_PRESETS } from '../data/chepaukData';
+import type { MatchPreset, MatchPresetId } from '../types/stadium';
 
 /**
  * Everything that changes from one match to the next lives in a MatchConfig.
@@ -21,7 +22,9 @@ export interface MatchConfig {
   prices: Record<string, number>;
   /** Hospitality box prices by section id then box number, e.g. { 'I-box': { 2: 9000 } }. */
   boxPrices?: Record<string, Record<number, number>>;
-  /** Kick-off scenarios offered in the planner (default: all). Drives sun and shade. */
+  /** This fixture's own date and start time. Offered first, and selected unless `defaultPreset` says otherwise. */
+  start?: Omit<MatchPreset, 'id'>;
+  /** Other kick-off scenarios offered in the planner (default: all). Drives sun and shade. */
   presets?: MatchPresetId[];
   defaultPreset?: MatchPresetId;
   /** Starting budget per ticket. Defaults to the median section price. */
@@ -38,6 +41,12 @@ export interface MatchConfig {
     /** Query parameter the seller reads the number of tickets from, if it has one. */
     ticketsParam?: string;
   };
+}
+
+/** The kick-off times the planner offers for a match, its own start first. */
+export function matchPresets(m: MatchConfig): MatchPreset[] {
+  const others = m.presets ? MATCH_PRESETS.filter((p) => m.presets!.includes(p.id)) : MATCH_PRESETS;
+  return m.start ? [{ id: 'match', ...m.start }, ...others] : others;
 }
 
 export interface PriceBand {

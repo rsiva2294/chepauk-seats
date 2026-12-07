@@ -15,7 +15,16 @@ export const bbl2026Opener: MatchConfig = {
   id: 'bbl-2026-opener',
   title: 'Big Bash League Opening 2026',
   subtitle: 'Melbourne Renegades v Perth Scorchers · 12 Dec · M. A. Chidambaram Stadium',
-  defaultPreset: 'ipl_night',
+  start: {
+    label: '2:40 PM IST · Saturday 12 December',
+    shortLabel: '2:40 PM 12 Dec',
+    format: 'T20 Day',
+    istHour: 14 + 40 / 60,
+    dayOfYear: 346,
+    description: 'Sun from the south-west. Lower stands C to G are mostly in the sun; I and J are mostly shaded.',
+  },
+  // For comparison. The ODI preset is left out to keep four choices.
+  presets: ['ipl_night', 'ipl_afternoon', 'test_morning'],
   defaultBudget: 3000,
   booking: {
     seller: 'District',

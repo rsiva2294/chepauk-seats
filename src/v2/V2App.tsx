@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MATCH_PRESETS } from '../data/chepaukData';
 import { computeChennaiSunVector } from '../engine/solar';
 import type { MatchPresetId, ViewPreference } from '../types/stadium';
 import { track } from './analytics';
 import { bestGroup, detail, groupAround, neighbour, scoreAll, verdict } from './insight';
-import { bookingLink, budgetRange, formatMoney, priceBands } from './match';
+import { bookingLink, budgetRange, formatMoney, matchPresets, priceBands } from './match';
 import { resolveMatch } from './matches';
 import { REF_VIEWS } from './refViews';
 import type { ViewMode } from './scene/stadiumScene';
@@ -29,10 +28,7 @@ export function V2App() {
   const bands = useMemo(() => priceBands(match), [match]);
   const range = useMemo(() => budgetRange(match), [match]);
   const money = useCallback((n: number) => formatMoney(match, n), [match]);
-  const presets = useMemo(
-    () => (match.presets ? MATCH_PRESETS.filter((p) => match.presets!.includes(p.id)) : MATCH_PRESETS),
-    [match],
-  );
+  const presets = useMemo(() => matchPresets(match), [match]);
   useEffect(() => {
     document.title = `${match.title} · Chepauk Seat Finder`;
   }, [match]);
@@ -52,7 +48,7 @@ export function V2App() {
   const photos = useReferencePhotos(stadium);
   const { toast, flash } = useToast();
 
-  const preset = useMemo(() => MATCH_PRESETS.find((p) => p.id === presetId)!, [presetId]);
+  const preset = useMemo(() => presets.find((p) => p.id === presetId)!, [presets, presetId]);
   const sun = useMemo(() => computeChennaiSunVector(preset), [preset]);
   const scores = useMemo(() => scoreAll(stadium, preset, sun, preference), [stadium, preset, sun, preference]);
   const stats = useMemo(() => sectionStats(stadium, scores), [stadium, scores]);

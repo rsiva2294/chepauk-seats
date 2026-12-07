@@ -10,7 +10,8 @@ The app is not tied to one fixture. The stadium geometry, view scoring, sun mode
    - `title`, `subtitle`: shown in the header.
    - `prices`: price per ticket by section id. Ids are `<stand>-<tier>`: `C-lower`, `K-upper`, `KMK-upper`, and `H-lower` for the hospitality lawn. A section you leave out is drawn muted and is not selectable.
    - `boxPrices` (optional): hospitality boxes by section id then box number, e.g. `{ 'I-box': { 2: 9000 } }`. F Stand's lower boxes are `F-lowerbox`.
-   - `presets` (optional): which kick-off scenarios to offer (`ipl_night`, `ipl_afternoon`, `odi_afternoon`, `test_morning`). Default is all four.
+   - `start` (recommended): this match's own date and start time (`istHour`, `dayOfYear`, labels). It is offered first and selected, so sun and shade are right for the day.
+   - `presets` (optional): which other kick-off scenarios to offer (`ipl_night`, `ipl_afternoon`, `odi_afternoon`, `test_morning`). Default is all four.
    - `defaultPreset`, `defaultBudget`, `currency` (optional).
    - `booking` (optional): adds a button to the seat card. `seller` and `url` (their seat map); `sectionUrls` for links that open on a particular stand, or one hospitality box (key `I-box-2`); `opensOn`, the section `url` opens on; `ticketsParam` if they read the ticket count from the address. On District the stand is part of the address, so choose each stand there and copy the link. `seat_count` is undocumented, so check it for each new match.
 3. Register it in `src/v2/matches/index.ts`. The first entry is the default.

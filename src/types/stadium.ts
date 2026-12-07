@@ -2,7 +2,7 @@ export type StandId = 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'KMK
 
 export type TierKind = 'lower' | 'box' | 'upper';
 
-export type MatchPresetId = 'test_morning' | 'odi_afternoon' | 'ipl_afternoon' | 'ipl_night';
+export type MatchPresetId = 'match' | 'test_morning' | 'odi_afternoon' | 'ipl_afternoon' | 'ipl_night';
 
 export type ViewPreference = 'purist' | 'square';
 
