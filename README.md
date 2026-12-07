@@ -2,6 +2,8 @@
 
 See the view from a seat at **M. A. Chidambaram Stadium (Chepauk), Chennai** before you book it. A fan-made 3D model that runs in your browser.
 
+> 🏏🔥 **The Big Bash League comes to Chepauk for the first time:** the season opener, Melbourne Renegades v Perth Scorchers, on **Saturday 12 December, 2:40 PM IST**.
+
 **[Try it](https://chepauk.nammamap.in)** · [Watch the drone tour](https://chepauk.nammamap.in/?tour) · [Help improve it](#how-you-can-help)
 
 [![3D model of Chepauk stadium under floodlights](public/og-image.jpg)](https://chepauk.nammamap.in)
