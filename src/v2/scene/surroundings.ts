@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { polarToWorld } from '../../engine/stadiumLayout';
-import { DEG, sectorSurface } from './geometry';
 
 /**
- * What surrounds the ground in the drone footage: Marina Beach and the sea to the east, dense trees close in,
- * and low-rise Chennai streets beyond. Instanced and unlit-cheap; purely scenery.
+ * Surroundings calibrated against Google Maps/Earth & 4K drone footage:
+ * - Nearly straight N-S MRTS elevated viaduct + Buckingham Canal along the East side (x ~ 188 m)
+ * - Chepauk MRTS barrel-vault station at ESE/SE beside C & D stands
+ * - Marina Beach & Bay of Bengal further East along the straight N-S coastline
+ * - NE swimming pool behind MAC F Stand, Wallajah Rd on the North, dense Triplicane streets on the West
  */
 export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambertMaterial } {
   const rand = (() => {
@@ -14,88 +16,148 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
       return a / 4294967296;
     };
   })();
-  const SEA_FROM = 30;
-  const SEA_TO = 125;
-  const inSea = (deg: number) => deg > SEA_FROM - 8 && deg < SEA_TO + 8;
-  // elevated suburban rail line between the stadium and the beach (clear of houses and trees)
-  const TRACK_A0 = 8;
-  const TRACK_A1 = 135;
-  const TRACK_R = 218;
-  const inTrack = (deg: number, rad: number) => deg > TRACK_A0 - 4 && deg < TRACK_A1 + 4 && rad > 178 && rad < 248;
 
+  // MRTS centreline x(z): runs nearly straight N-S at x ~ 188 m, curving gently WNW north of Wallajah Rd
+  const trackX = (z: number) => (z < -120 ? 188 - Math.pow((-120 - z) / 260, 1.5) * 48 : 188);
+  const TRACK_Z0 = -360;
+  const TRACK_Z1 = 360;
+  const SAND_X = 520;
+  const SEA_X = 605;
+  const inTrack = (x: number, z: number) => Math.abs(x - trackX(z)) < 26 && z > TRACK_Z0 && z < TRACK_Z1;
+  const inPool = (x: number, z: number) => Math.hypot(x - 94, z + 148) < 28;
+
+  // Marina Beach & Bay of Bengal along the N-S eastern coastline
   const sand = new THREE.Mesh(
-    sectorSurface(SEA_FROM, SEA_TO, 330, -0.3, 400, -0.3, 40),
-    new THREE.MeshLambertMaterial({ color: 0xd9c08c, side: THREE.DoubleSide }),
+    new THREE.PlaneGeometry(SEA_X - SAND_X, 1600),
+    new THREE.MeshLambertMaterial({ color: 0xd9c08c }),
   );
-  const sea = new THREE.Mesh(
-    sectorSurface(SEA_FROM, SEA_TO, 400, -0.3, 1050, -0.3, 40),
-    new THREE.MeshLambertMaterial({ color: 0x1f6a95, side: THREE.DoubleSide }),
-  );
+  sand.rotation.x = -Math.PI / 2;
+  sand.position.set((SAND_X + SEA_X) / 2, -0.3, 0);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 1600), new THREE.MeshLambertMaterial({ color: 0x1f6a95 }));
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.set(SEA_X + 300, -0.3, 0);
   scene.add(sand, sea);
 
-  // viaduct: deck, side walls, ballast, rails, pillars, a barrel-vault station and a three-car train
+  // Blue swimming pool just NE of MAC F Stand (visible in Google Maps & Earth)
+  {
+    const poolApron = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 34),
+      new THREE.MeshLambertMaterial({ color: 0xc8c3b8 }),
+    );
+    poolApron.rotation.x = -Math.PI / 2;
+    poolApron.rotation.y = 0.42;
+    poolApron.position.set(94, 0.05, -148);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(16, 26), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+    water.rotation.x = -Math.PI / 2;
+    water.rotation.y = 0.42;
+    water.position.set(94, 0.09, -148);
+    scene.add(poolApron, water);
+  }
+
+  // Straight/curved N-S MRTS viaduct, Buckingham Canal, Chepauk Station barrel vault & 3-car train
   {
     const concrete = new THREE.MeshLambertMaterial({ color: 0xb9bcb8, side: THREE.DoubleSide });
-    const tStart = Math.PI - TRACK_A1 * DEG;
-    const tLen = (TRACK_A1 - TRACK_A0) * DEG;
-    // murky canal beside the viaduct (visible in the drone footage)
+    const ballastMat = new THREE.MeshLambertMaterial({ color: 0x55585d, side: THREE.DoubleSide });
+    const canalMat = new THREE.MeshLambertMaterial({ color: 0x35595a, side: THREE.DoubleSide });
+    const segs = 60;
+
+    const ribbon = (x0: (z: number) => number, y0: number, x1: (z: number) => number, y1: number) => {
+      const pos: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i <= segs; i++) {
+        const z = TRACK_Z0 + ((TRACK_Z1 - TRACK_Z0) * i) / segs;
+        pos.push(x0(z), y0, z, x1(z), y1, z);
+      }
+      for (let i = 0; i < segs; i++) {
+        const a = i * 2;
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    };
+
     scene.add(
       new THREE.Mesh(
-        sectorSurface(TRACK_A0, TRACK_A1, TRACK_R + 7, 0.08, TRACK_R + 14, 0.08, 64),
-        new THREE.MeshLambertMaterial({ color: 0x35595a, side: THREE.DoubleSide }),
+        ribbon(
+          (z) => trackX(z) + 7.5,
+          0.08,
+          (z) => trackX(z) + 18.5,
+          0.08,
+        ),
+        canalMat,
       ),
     );
-    scene.add(new THREE.Mesh(sectorSurface(TRACK_A0, TRACK_A1, TRACK_R - 4.5, 8.6, TRACK_R + 4.5, 8.6, 64), concrete));
     scene.add(
       new THREE.Mesh(
-        sectorSurface(TRACK_A0, TRACK_A1, TRACK_R - 3.8, 10, TRACK_R + 3.8, 10, 64),
-        new THREE.MeshLambertMaterial({ color: 0x55585d, side: THREE.DoubleSide }),
+        ribbon(
+          (z) => trackX(z) - 4.5,
+          8.6,
+          (z) => trackX(z) + 4.5,
+          8.6,
+        ),
+        concrete,
       ),
     );
-    for (const dr of [-4.5, 4.5]) {
-      const wallMesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(TRACK_R + dr, TRACK_R + dr, 1.6, 64, 1, true, tStart, tLen),
+    scene.add(
+      new THREE.Mesh(
+        ribbon(
+          (z) => trackX(z) - 3.8,
+          10.0,
+          (z) => trackX(z) + 3.8,
+          10.0,
+        ),
+        ballastMat,
+      ),
+    );
+    for (const dx of [-4.5, 4.5]) {
+      const w = new THREE.Mesh(
+        ribbon(
+          (z) => trackX(z) + dx,
+          8.4,
+          (z) => trackX(z) + dx,
+          10.0,
+        ),
         concrete,
       );
-      wallMesh.position.y = 9.2;
-      wallMesh.castShadow = true;
-      scene.add(wallMesh);
+      w.castShadow = true;
+      scene.add(w);
     }
+
     const rails: number[] = [];
-    for (const dr of [-2.2, -0.8, 0.8, 2.2]) {
-      for (let i = 0; i < 96; i++) {
-        const a0 = (TRACK_A0 + ((TRACK_A1 - TRACK_A0) * i) / 96) * DEG;
-        const a1 = (TRACK_A0 + ((TRACK_A1 - TRACK_A0) * (i + 1)) / 96) * DEG;
-        const r = TRACK_R + dr;
-        rails.push(r * Math.sin(a0), 10.2, -r * Math.cos(a0), r * Math.sin(a1), 10.2, -r * Math.cos(a1));
+    for (const dx of [-2.2, -0.8, 0.8, 2.2]) {
+      for (let i = 0; i < segs; i++) {
+        const z0 = TRACK_Z0 + ((TRACK_Z1 - TRACK_Z0) * i) / segs;
+        const z1 = TRACK_Z0 + ((TRACK_Z1 - TRACK_Z0) * (i + 1)) / segs;
+        rails.push(trackX(z0) + dx, 10.2, z0, trackX(z1) + dx, 10.2, z1);
       }
     }
     const rg = new THREE.BufferGeometry();
     rg.setAttribute('position', new THREE.Float32BufferAttribute(rails, 3));
     scene.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0x9aa0a8 })));
-    const pillarCount = Math.floor((TRACK_A1 - TRACK_A0) / 2.2);
+
+    const pillarCount = 42;
     const pillars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.9, 1.1, 8.6, 8), concrete, pillarCount);
     const pm = new THREE.Matrix4();
     for (let i = 0; i < pillarCount; i++) {
-      const p = polarToWorld(TRACK_R, TRACK_A0 + i * 2.2, 4.3);
-      pillars.setMatrixAt(i, pm.makeTranslation(p.x, p.y, p.z));
+      const z = TRACK_Z0 + ((TRACK_Z1 - TRACK_Z0) * i) / (pillarCount - 1);
+      pillars.setMatrixAt(i, pm.makeTranslation(trackX(z), 4.3, z));
     }
     pillars.castShadow = true;
     scene.add(pillars);
 
-    // station: long silver barrel vault on a base, beside the viaduct
-    const stationBearing = 72;
+    // Chepauk MRTS Station: long silver barrel vault at ESE/SE beside C & D stands
     const station = new THREE.Group();
-    const sp = polarToWorld(TRACK_R - 24, stationBearing, 0);
-    station.position.set(sp.x, 0, sp.z);
-    station.rotation.y = Math.PI / 2 - stationBearing * DEG;
+    station.position.set(174, 0, 76);
     const base = new THREE.Mesh(
-      new THREE.BoxGeometry(17.6, 10, 90),
+      new THREE.BoxGeometry(17.6, 10, 96),
       new THREE.MeshLambertMaterial({ color: 0xcfd1cc }),
     );
     base.position.y = 5;
     const vault = new THREE.Mesh(
-      new THREE.CylinderGeometry(9, 9, 92, 20, 1, true),
+      new THREE.CylinderGeometry(9, 9, 98, 20, 1, true),
       new THREE.MeshLambertMaterial({ color: 0xc4c9ce, emissive: 0x3a3d40, side: THREE.DoubleSide }),
     );
     vault.rotation.x = Math.PI / 2;
@@ -104,15 +166,14 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
     station.traverse((o) => (o.castShadow = true));
     scene.add(station);
 
-    // metro train: three cars on the near track
+    // 3-car MRTS train on the viaduct north of the station
     for (let k = 0; k < 3; k++) {
-      const p = polarToWorld(TRACK_R + 1.5, 104 + k * 3.7, 13);
+      const z = -20 - k * 16.5;
       const car = new THREE.Mesh(
         new THREE.BoxGeometry(2.8, 3.4, 15),
         new THREE.MeshLambertMaterial({ color: k === 1 ? 0x2a5aa8 : 0xe4e8ec }),
       );
-      car.position.set(p.x, p.y, p.z);
-      car.rotation.y = Math.PI / 2 - (104 + k * 3.7) * DEG;
+      car.position.set(trackX(z) - 1.5, 13, z);
       car.castShadow = true;
       scene.add(car);
     }
@@ -144,7 +205,21 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
     scene.add(road);
   }
 
-  // low-rise city blocks
+  // Red-brick Madras University / Presidency heritage campus blocks east of the canal
+  {
+    const brickMat = new THREE.MeshLambertMaterial({ color: 0x9b453b });
+    for (const [x, z, w, d, h] of [
+      [275, -185, 58, 34, 14],
+      [340, 115, 42, 68, 13],
+    ] as const) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), brickMat);
+      b.position.set(x, h / 2 - 0.3, z);
+      b.castShadow = true;
+      scene.add(b);
+    }
+  }
+
+  // Low-rise city blocks: dense Triplicane on the West (close to Bells Rd) + Chennai fabric inland of the beach
   const palette = [
     '#d8c8a6',
     '#c8d4c0',
@@ -168,10 +243,11 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
   let n = 0;
   while (n < N) {
     const deg = rand() * 360;
-    if (inSea(deg)) continue;
-    const rad = 185 + Math.pow(rand(), 0.8) * 420;
-    if (inTrack(deg, rad)) continue;
+    const minRad = deg > 215 && deg < 325 ? 148 : 185;
+    const rad = minRad + Math.pow(rand(), 0.8) * 440;
     const p = polarToWorld(rad, deg, 0);
+    if (p.x > SAND_X - 18) continue;
+    if (inTrack(p.x, p.z) || inPool(p.x, p.z)) continue;
     if (Math.abs(p.z + 172) < 12 && p.x > -420 && p.x < 280) continue; // Wallajah Road
     const w = 8 + rand() * 18;
     const d = 8 + rand() * 18;
@@ -183,7 +259,7 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
   }
   scene.add(city);
 
-  // trees: dense green belt close to the stadium, thinning outward
+  // Trees: dense green belt around the East/South campus and close to the stadium
   const T = 1300;
   const trees = new THREE.InstancedMesh(
     new THREE.IcosahedronGeometry(1, 0),
@@ -194,10 +270,10 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
   let t = 0;
   while (t < T) {
     const deg = rand() * 360;
-    if (inSea(deg) && rand() < 0.9) continue;
-    const rad = 150 + Math.pow(rand(), 1.5) * 260;
-    if (inTrack(deg, rad)) continue;
+    const rad = 148 + Math.pow(rand(), 1.5) * 320;
     const p = polarToWorld(rad, deg, 0);
+    if (p.x > SAND_X - 12) continue;
+    if (inTrack(p.x, p.z) || inPool(p.x, p.z)) continue;
     if (Math.abs(p.z + 172) < 12 && p.x > -420 && p.x < 280) continue;
     const sz = 3.5 + rand() * 4.5;
     m4.makeScale(sz, sz * 1.1, sz).setPosition(p.x, sz * 0.9, p.z);

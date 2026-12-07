@@ -4,12 +4,8 @@ import { polarToWorld } from '../../engine/stadiumLayout';
 import { DEG, sectorSurface } from './geometry';
 import { gateSign, labelSprite, muralTexture } from './textures';
 
-/** Pavilion blocks (K, J, I): start deg, end deg, radius. */
-const PAVILION_BLOCKS: readonly (readonly [number, number, number])[] = [
-  [233, 258, 132],
-  [262, 284, 136],
-  [288, 311, 131],
-];
+/** South KMK Pavilion block (rebuilt 2023 on the former Anna Pavilion site): start deg, end deg, radius. */
+const PAVILION_BLOCKS: readonly (readonly [number, number, number])[] = [[143, 195, 126]];
 
 /** The outer wall of each stand and the mural tower. Returns the walls so their windows can glow at night. */
 export function buildFacades(scene: THREE.Scene): THREE.Mesh[] {
@@ -44,8 +40,10 @@ export function buildFacades(scene: THREE.Scene): THREE.Mesh[] {
     E: { r: 121, h: 36.5 },
     D: { r: 121, h: 36.5 },
     C: { r: 120.5, h: 36.5 },
-    KMK: { r: 116.5, h: 32.5 },
     MCC: { r: 117, h: 32.5 },
+    K: { r: 121, h: 36.5 },
+    J: { r: 121, h: 36.5 },
+    I: { r: 121, h: 36.5 },
     H: { r: 120.5, h: 36.5 },
   };
   // night: only the glass storeys glow warm (concourse lights), as in the lit miniature, not the whole wall
@@ -133,6 +131,36 @@ export function buildFacades(scene: THREE.Scene): THREE.Mesh[] {
     scene.add(tower);
   }
 
+  // SE corner Gate 3 concourse wall & service-tunnel portal closing the C-to-KMK corner behind FL-SE
+  {
+    const concourse = new THREE.Mesh(
+      new THREE.CylinderGeometry(114, 114, 15, 10, 1, true, Math.PI - 143 * DEG, 10 * DEG),
+      new THREE.MeshLambertMaterial({ color: 0xcfd2cc, side: THREE.DoubleSide }),
+    );
+    concourse.position.y = 7.5;
+    concourse.castShadow = true;
+    scene.add(concourse);
+    const portal = polarToWorld(113.4, 138, 3.8);
+    const portalMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(8.5, 7.6, 1.2),
+      new THREE.MeshLambertMaterial({ color: 0x1b2128 }),
+    );
+    portalMesh.position.set(portal.x, portal.y, portal.z);
+    portalMesh.lookAt(0, portal.y, 0);
+    scene.add(portalMesh);
+  }
+
+  // MCC distinctive reddish-terracotta lower clubhouse veranda awning (visible in drone & aerial footage)
+  {
+    const mcc = STAND_DEFINITIONS.MCC;
+    const veranda = new THREE.Mesh(
+      sectorSurface(mcc.startDeg + 1, mcc.endDeg - 1, 91, 13.4, 96, 12.6, 16),
+      new THREE.MeshLambertMaterial({ color: 0x8f3e32, side: THREE.DoubleSide }),
+    );
+    veranda.castShadow = true;
+    scene.add(veranda);
+  }
+
   return facades;
 }
 
@@ -179,7 +207,7 @@ export function buildPavilion(scene: THREE.Scene) {
     sg.font = 'bold 40px sans-serif';
     sg.textAlign = 'center';
     sg.textBaseline = 'middle';
-    sg.fillText('ANNA PAVILION', 256, 34);
+    sg.fillText('KMK PAVILION', 256, 34);
     const signTex = new THREE.CanvasTexture(sc);
     signTex.colorSpace = THREE.SRGBColorSpace;
     const bc = document.createElement('canvas');
@@ -215,28 +243,28 @@ export function buildPavilion(scene: THREE.Scene) {
     };
     place(
       new THREE.Mesh(new THREE.PlaneGeometry(18, 2.4), new THREE.MeshBasicMaterial({ map: signTex })),
-      273,
-      136.6,
+      169,
+      129.6,
       8.6,
     );
     place(
       new THREE.Mesh(new THREE.PlaneGeometry(11, 9), new THREE.MeshLambertMaterial({ color: 0x1b2128 })),
-      273,
-      136.4,
+      169,
+      129.4,
       4.5,
     );
-    for (const d of [-8, 8]) {
+    for (const d of [-10, 10]) {
       place(
         new THREE.Mesh(new THREE.PlaneGeometry(9, 13), new THREE.MeshLambertMaterial({ map: banTex })),
-        273 + d,
-        139.6,
+        169 + d,
+        130.0,
         22,
       );
     }
   }
 
-  // three exterior pavilion blocks behind the west stands (K, J, I), kept strictly outside the PTFE roof radius (r >= 122)
-  for (const [START, END, R, H] of PAVILION_BLOCKS.map(([a, b, r], i) => [a, b, r, [36.5, 37.5, 36.5][i]] as const)) {
+  // Curved South pavilion block behind KMK Stand, kept outside the PTFE roof radius (r >= 122)
+  for (const [START, END, R, H] of PAVILION_BLOCKS.map(([a, b, r]) => [a, b, r, 37.0] as const)) {
     const thetaStart = Math.PI - END * DEG;
     const thetaLen = (END - START) * DEG;
     const blockTex = tex.clone();

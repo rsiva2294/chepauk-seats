@@ -29,11 +29,16 @@ const STAND_CHAIR: Record<string, Rgb> = {
   I: CSK_YELLOW,
 };
 
-// KMK's lower tier is a brighter cobalt than its navy upper tier (inauguration video).
+// KMK's lower tier is a brighter cobalt than its navy upper tier (inauguration/BBL footage);
+// North upper tiers (F/G/H) read as lighter teal-slate blue than their dark navy lower bowls.
 const KMK_LOWER: Rgb = [0.13, 0.26, 0.64];
+const NORTH_UPPER: Rgb = [0.16, 0.34, 0.44];
 
 export function chairColor(sectionId: string, seatIndex: number): Rgb {
-  const base = sectionId === 'KMK-lower' ? KMK_LOWER : (STAND_CHAIR[sectionId.split('-')[0]] ?? CSK_YELLOW);
+  let base: Rgb;
+  if (sectionId === 'KMK-lower') base = KMK_LOWER;
+  else if (sectionId === 'G-upper' || sectionId === 'H-upper' || sectionId === 'F-upper') base = NORTH_UPPER;
+  else base = STAND_CHAIR[sectionId.split('-')[0]] ?? CSK_YELLOW;
   const shade = 0.88 + (((seatIndex * 2654435761) >>> 0) % 13) / 100;
   return [base[0] * shade, base[1] * shade, base[2] * shade];
 }
