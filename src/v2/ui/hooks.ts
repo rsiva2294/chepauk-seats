@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { REF_VIEWS } from '../refViews';
 import { StadiumScene, type SceneCallbacks } from '../scene/stadiumScene';
 import type { Stadium, V2Seat } from '../seats';
+import { failSplash, hideSplash } from './splash';
 
 /** Create the three.js scene once per stadium; callbacks may change on every render. */
 export function useStadiumScene(stadium: Stadium, callbacks: SceneCallbacks) {
@@ -12,13 +13,24 @@ export function useStadiumScene(stadium: Stadium, callbacks: SceneCallbacks) {
 
   useEffect(() => {
     if (!hostRef.current) return;
-    const scene = new StadiumScene(hostRef.current, stadium, {
-      onHover: (seat, x, y) => latest.current.onHover(seat, x, y),
-      onPick: (seat) => latest.current.onPick(seat),
-      onMode: (mode) => latest.current.onMode(mode),
-    });
+    let scene: StadiumScene;
+    try {
+      scene = new StadiumScene(hostRef.current, stadium, {
+        onHover: (seat, x, y) => latest.current.onHover(seat, x, y),
+        onPick: (seat) => latest.current.onPick(seat),
+        onMode: (mode) => latest.current.onMode(mode),
+      });
+    } catch (error) {
+      failSplash();
+      throw error;
+    }
     sceneRef.current = scene;
+    // Two frames on, the scene has been drawn at least once.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(hideSplash);
+    });
     return () => {
+      cancelAnimationFrame(frame);
       scene.dispose();
       sceneRef.current = null;
     };
