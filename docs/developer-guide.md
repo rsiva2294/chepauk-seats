@@ -211,7 +211,7 @@ If you have your own reference photos, put them in `public/photos/` as `<stand>-
 
 `npm run build` produces a static site in `dist/`.
 
-The link preview (the card shown when the address is shared) is set in `index.html`, with `public/og-image.jpg` as its picture. It names `https://chepauk.nammamap.in/`, so change those addresses if you host a copy.
+The static SEO stadium guide lives in `public/guide/index.html` (served at `/guide/`), alongside `public/robots.txt` and `public/sitemap.xml`. The link preview (the card shown when the address is shared) is set in `index.html`, with `public/og-image.jpg` as its picture. It names `https://chepauk.nammamap.in/`, so change those addresses if you host a copy.
 
 For Firebase Hosting, copy `.firebaserc.example` to `.firebaserc`, set your project id, then run `firebase deploy`. `firebase.json` excludes `photos/**`.
 

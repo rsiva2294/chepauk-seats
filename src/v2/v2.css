@@ -144,6 +144,9 @@ button {
   border-radius: 999px;
   text-decoration: none;
 }
+.guide-pill + .credit-pill {
+  margin-left: 0;
+}
 .credit-pill b,
 .credit-line b {
   color: #6ee7b7;

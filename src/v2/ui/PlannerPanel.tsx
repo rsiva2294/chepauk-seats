@@ -155,6 +155,9 @@ export function PlannerPanel(props: PlannerPanelProps) {
             {props.photos.size > 0 && ' Photos are District reference images, for research only.'}
             {analyticsOn && ' Visits are counted with Google Analytics.'}
           </p>
+          <a className="fine credit-line" href="/guide/">
+            Read the <b>Chepauk Stadium Guide</b> (stands, shade, gates &amp; metro)
+          </a>
           <Credit className="fine credit-line" />
         </section>
       </div>
