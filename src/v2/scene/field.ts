@@ -52,11 +52,13 @@ export function buildField(scene: THREE.Scene): Field {
   apron.receiveShadow = true;
   scene.add(apron);
 
+  // Slightly oval boundary rope (~70 m square E-W, ~66 m straight N-S, matching broadcast measurements)
   const rope = new THREE.Mesh(
     new THREE.RingGeometry(69.4, 70.1, 128),
     new THREE.MeshBasicMaterial({ color: 0xf8fafc }),
   );
   rope.rotation.x = -Math.PI / 2;
+  rope.scale.set(1, 66 / 70, 1);
   rope.position.y = 0.04;
   scene.add(rope);
 

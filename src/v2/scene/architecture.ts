@@ -704,9 +704,9 @@ export function buildStadiumArchitecture(
     }
 
     // 3. Tensile PTFE Canopy + Arched Steel Ridge Trusses + Outrigger Y-Struts + Masts
-    // Bay counts observed in Google Earth & 4K aerial footage: KMK=4, F/I/J/K=3, C/D/E/G/H/MCC=2
-    const roofBays: Record<string, number> = { KMK: 4, F: 3, I: 3, J: 3, K: 3 };
-    const tents = roofBays[id] ?? 2;
+    // `tents` = mast peak count observed in wide-angle & drone views: KMK=5 (4 bays), MCC=2, all C–K=3
+    const roofBays: Record<string, number> = { KMK: 5, MCC: 2 };
+    const tents = roofBays[id] ?? 3;
     const roofG = tentRoof(a0, a1, def.roofInnerRadiusM, def.roofOuterRadiusM, def.roofHeightM, tents);
     bRoofTop.push(prep(roofG));
     bRoofUnder.push(prep(roofG));

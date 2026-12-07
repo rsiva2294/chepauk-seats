@@ -16,7 +16,7 @@ import { disposeObjectTree } from './dispose';
 import { buildFacades, buildPavilion, buildSigns } from './exterior';
 import { buildField } from './field';
 import { DEG } from './geometry';
-import { buildFloodlights } from './landmarks';
+import { buildCornerScreens, buildFloodlights } from './landmarks';
 import { seatAtPoint } from './picking';
 import { MAX_NEAR_CHAIRS, SeatInstances } from './seatInstances';
 import { Sky } from './sky';
@@ -170,6 +170,7 @@ export class StadiumScene {
     const facades = buildFacades(this.scene);
     buildSigns(this.labels);
     const floodlights = buildFloodlights(this.scene);
+    buildCornerScreens(this.scene);
     buildPavilion(this.scene);
     const { seaMat } = buildSurroundings(this.scene);
     this.seats = new SeatInstances(this.scene, stadium);

@@ -61,7 +61,7 @@ flowchart TD
 | `stadiumScene.ts` | `StadiumScene`: renderer, camera, input, flights, bowl and seat view. The only class the UI talks to |
 | `architecture.ts` | Stands: slabs (used for picking), aisles, rails, hospitality levels, roofs |
 | `seatInstances.ts` | Instanced seats, detailed-chair level of detail, seat colouring |
-| `field.ts`, `exterior.ts`, `landmarks.ts`, `surroundings.ts` | Turf and pitch; outer walls, South pavilion, Gate 3 concourse and signs; floodlights; city, sea and straight MRTS railway |
+| `field.ts`, `exterior.ts`, `landmarks.ts`, `surroundings.ts` | Turf, oval rope and pitch; outer walls, South pavilion, Gate 3 concourse and signs; floodlights and corner screens; city, sea and straight MRTS railway |
 | `sky.ts`, `atmosphere.ts` | Sky dome; how the sun position changes lights and materials |
 | `picking.ts`, `dispose.ts`, `geometry.ts`, `textures.ts` | Helpers |
 

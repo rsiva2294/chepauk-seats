@@ -74,3 +74,25 @@ export function buildFloodlights(scene: THREE.Scene): Floodlights {
 
   return { heads, glows, cones };
 }
+
+/** Compact mid-height video screens in the NW (H/I) and SW (MCC/K) corner gaps, matching wide-angle & IPL match views. */
+export function buildCornerScreens(scene: THREE.Scene) {
+  const frameMat = new THREE.MeshLambertMaterial({ color: 0x1b212b });
+  const screenMat = new THREE.MeshBasicMaterial({ color: 0x162b46 });
+  for (const angleDeg of [225, 315]) {
+    const p = polarToWorld(108, angleDeg, 12.5);
+    const group = new THREE.Group();
+    group.position.set(p.x, p.y, p.z);
+    group.lookAt(0, p.y - 2, 0);
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(11.6, 5.8, 0.7), frameMat);
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 5.0), screenMat);
+    screen.position.z = 0.38;
+    group.add(housing, screen);
+    for (const sx of [-3.6, 3.6]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, 12.5, 0.45), frameMat);
+      post.position.set(sx, -6.25, 0);
+      group.add(post);
+    }
+    scene.add(group);
+  }
+}
