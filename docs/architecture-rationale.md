@@ -35,10 +35,10 @@ Inspections of **Mappls Realverse** and **`seats.movie`** highlighted two comple
 
 ### Why Physical Obstructions & Landmarks Are Modeled Geometrically
 Rather than treating obstructions purely as text labels, [`stadiumScene.ts`](../src/v2/scene/stadiumScene.ts) and [`architecture.ts`](../src/v2/scene/architecture.ts) build them in 3D space so users *see* the trade-off in `Seat View`:
-- **Perimeter Metal Grill (`C–K` Lower front):** A `1.6 m` steel picket fence rings the field at a radius of `73.4 m`, behind a perimeter walkway, so it shows in the views from the front rows.
+- **Perimeter Metal Grill (`C–H` & `I–K` Lower front):** A `1.6 m` steel picket fence rings the lower perimeter at `73.4 m` from `-136°` to `142°`, behind the perimeter walkway, leaving the South `KMK`/`MCC` pavilion apron open with Home/Away player dugouts flanking the South sightscreen.
 - **Upper Safety Railings:** An open rail about `1 m` high sits along the front lip of `C–K Upper`, appearing at the bottom edge of `Upper A–C` views.
-- **PTFE Quad-Conical Roofs (`C–K`) & Pavilion Roof (`KMK`/`MCC`):** Placed at `roofHeightM = 43.5 m` for `C–K` and `39.0 m` for the `KMK`/`MCC` pavilion, with `castShadow = true` so the roof peaks and overhangs physically shadow the upper bowl during afternoon renders.
-- **Key Orientation Landmarks:** `20.12 m` clay pitch with creases and stumps, `27.43 m` (`30-yard`) fielding circle, `68.58 m × 71.0 m` boundary rope, `4` LED floodlight towers (`FL-NE`, `FL-SE`, `FL-SW`, `FL-NW`), North/South sightscreens (automatically white in `9:30 AM Test`, dark slate in white-ball T20/ODI), `KMK Lower` Home/Away dugouts, `G Upper` broadcast camera shed, and the giant video scoreboard (`26°` NNE).
+- **PTFE Quad-Conical Roofs (`C–K`) & Pavilion Roof (`KMK`/`MCC`):** Placed at `roofHeightM = 43.5 m` for `C–K` and `39.0 m` for `KMK`/`MCC` with per-stand canopy bay counts (`KMK: 4`, `F/I/J/K: 3`, `C/D/E/G/H/MCC: 2`), diagonal V/Y-outrigger struts, and `castShadow = true` so roof peaks and overhangs physically shadow the upper bowl during afternoon renders.
+- **Key Orientation Landmarks & Surroundings:** `20.12 m` clay pitch with creases and stumps, `27.43 m` (`30-yard`) fielding circle, `68.58 m × 71.0 m` boundary rope, `4` LED floodlight towers (`FL-NE`, `FL-SE`, `FL-SW`, `FL-NW`), North/South sightscreens (with `G` Stand's matte charcoal-black recessed backing wall), `KMK Lower` Home/Away dugouts, South `KMK` Pavilion & `MCC` terracotta veranda, `Gate 3` SE concourse portal, `G Upper` broadcast camera shed, and the straight N–S East MRTS viaduct, Buckingham Canal, Chepauk Station barrel vault, NE swimming pool, and Marina Beach coastline.
 
 ---
 
