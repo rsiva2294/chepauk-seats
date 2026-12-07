@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FLOODLIGHT_TOWERS, GIANT_SCOREBOARD } from '../../data/chepaukData';
+import { FLOODLIGHT_TOWERS } from '../../data/chepaukData';
 import { polarToWorld } from '../../engine/stadiumLayout';
 import { beamTexture, glowTexture, lampTexture } from './textures';
 
@@ -73,26 +73,4 @@ export function buildFloodlights(scene: THREE.Scene): Floodlights {
   }
 
   return { heads, glows, cones };
-}
-
-export function buildScoreboard(scene: THREE.Scene) {
-  // Roof-rim LED scoreboard on F Stand: mounted above the inner canopy lip with dark housing instead of slicing mid-roof
-  const sb = polarToWorld(95.0, GIANT_SCOREBOARD.angleDeg, 46.2);
-  const boardGroup = new THREE.Group();
-  boardGroup.position.set(sb.x, sb.y, sb.z);
-  boardGroup.lookAt(0, sb.y - 6, 0);
-  const frameMat = new THREE.MeshLambertMaterial({ color: 0x1b212b });
-  const housing = new THREE.Mesh(new THREE.BoxGeometry(GIANT_SCOREBOARD.widthM + 0.8, 7.8, 0.8), frameMat);
-  const screen = new THREE.Mesh(
-    new THREE.PlaneGeometry(GIANT_SCOREBOARD.widthM, 7.0),
-    new THREE.MeshBasicMaterial({ color: 0x1e3a5f }),
-  );
-  screen.position.z = 0.42;
-  boardGroup.add(housing, screen);
-  for (const sx of [-5.5, 5.5]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.8, 0.45), frameMat);
-    post.position.set(sx, -4.8, 0);
-    boardGroup.add(post);
-  }
-  scene.add(boardGroup);
 }

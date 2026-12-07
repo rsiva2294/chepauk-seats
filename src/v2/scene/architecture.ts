@@ -248,16 +248,33 @@ export function buildStadiumArchitecture(
     bConcrete.push(prep(cb));
     cb.dispose();
 
-    const pickets = 760;
-    for (let i = 0; i < pickets; i++) {
-      const deg = (i * 360) / pickets;
+    // Perimeter steel picket fence around C–H and I–K stands; South pavilion apron (KMK & MCC, 142°–224°) is open
+    const fenceFrom = -136;
+    const fenceTo = 142;
+    const pickets = Math.round((760 * (fenceTo - fenceFrom)) / 360);
+    for (let i = 0; i <= pickets; i++) {
+      const deg = fenceFrom + ((fenceTo - fenceFrom) * i) / pickets;
       const p = polarToWorld(73.42, deg, 0.82);
       pushBox(bDark, 0.032, 1.56, 0.032, p.x, p.y, p.z, -deg * DEG);
     }
     for (const ry of [0.78, 1.55]) {
-      const rl = cylinderArc(73.42, 0.035, ry, 0, 360, 128);
+      const rl = cylinderArc(73.42, 0.035, ry, fenceFrom, fenceTo, 96);
       bDark.push(prep(rl));
       rl.dispose();
+    }
+
+    // Home & Away player dugouts on the South apron flanking the KMK sightscreen (matches BBL / KMK footage)
+    for (const dugDeg of [170, 190]) {
+      const base = polarToWorld(75.3, dugDeg, 0.25);
+      pushBox(bConcrete, 7.2, 0.4, 2.5, base.x, base.y, base.z, -dugDeg * DEG);
+      const bench = polarToWorld(75.5, dugDeg, 0.72);
+      pushBox(bDark, 6.2, 0.55, 0.7, bench.x, bench.y, bench.z, -dugDeg * DEG);
+      for (const endOff of [-3.3, 3.3]) {
+        const ep = polarToWorld(75.3, dugDeg + endOff * 0.76, 1.3);
+        pushBox(bDark, 0.08, 1.9, 2.2, ep.x, ep.y, ep.z, -dugDeg * DEG);
+      }
+      const roof = polarToWorld(75.2, dugDeg, 2.25);
+      pushBox(bGlass, 6.8, 0.12, 2.4, roof.x, roof.y, roof.z, -dugDeg * DEG);
     }
   }
 
@@ -489,7 +506,8 @@ export function buildStadiumArchitecture(
         a1 - 0.3,
         Math.max(16, Math.round(span)),
       );
-      bConcrete.push(prep(cw));
+      // G Stand's recessed sightscreen wall is painted matte charcoal-black (matches TNCA drone footage)
+      (id === 'G' ? bDark : bConcrete).push(prep(cw));
       cw.dispose();
 
       if (id === 'G') {
@@ -685,8 +703,10 @@ export function buildStadiumArchitecture(
       pushTube(bDark, new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(p.x, yRailU, p.z), 0.024, 4);
     }
 
-    // 3. Tensile PTFE Canopy + Arched Steel Ridge Trusses + Outrigger Struts + Masts
-    const tents = span > 40 ? 9 : 5;
+    // 3. Tensile PTFE Canopy + Arched Steel Ridge Trusses + Outrigger Y-Struts + Masts
+    // Bay counts observed in Google Earth & 4K aerial footage: KMK=4, F/I/J/K=3, C/D/E/G/H/MCC=2
+    const roofBays: Record<string, number> = { KMK: 4, F: 3, I: 3, J: 3, K: 3 };
+    const tents = roofBays[id] ?? 2;
     const roofG = tentRoof(a0, a1, def.roofInnerRadiusM, def.roofOuterRadiusM, def.roofHeightM, tents);
     bRoofTop.push(prep(roofG));
     bRoofUnder.push(prep(roofG));
@@ -713,6 +733,20 @@ export function buildStadiumArchitecture(
         0.21,
         6,
       );
+
+      // Diagonal V/Y-outrigger struts fanning forward & sideways from mast collar to bay edges
+      const collar = polarToWorld(def.roofOuterRadiusM * 0.93, a, upperSlab.yOut + 1.8);
+      for (const side of [-0.42, 0.42]) {
+        const edgeA = a0 + span * ((k + 0.5 + side) / tents);
+        const edgePt = polarToWorld(def.roofInnerRadiusM + 5.5, edgeA, def.roofHeightM - 3.6);
+        pushTube(
+          bTruss,
+          new THREE.Vector3(collar.x, collar.y, collar.z),
+          new THREE.Vector3(edgePt.x, edgePt.y, edgePt.z),
+          0.16,
+          5,
+        );
+      }
 
       // Curved radial steel arch truss under each canopy bay
       const archSteps = 5;
