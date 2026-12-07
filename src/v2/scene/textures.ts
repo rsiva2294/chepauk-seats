@@ -1,0 +1,171 @@
+import * as THREE from 'three';
+
+/** Floodlight head: a grid of lamps. */
+export function lampTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 96;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#2b3139';
+  g.fillRect(0, 0, 64, 96);
+  g.fillStyle = '#f4f6f8';
+  for (let y = 0; y < 10; y++) {
+    for (let x = 0; x < 6; x++) {
+      g.beginPath();
+      g.arc(7 + x * 10.4, 7 + y * 9.4, 3.4, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function beamTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 64;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 0, 0, 64);
+  grad.addColorStop(0, '#ffffff'); // head end
+  grad.addColorStop(0.55, '#4a4a4a');
+  grad.addColorStop(1, '#000000');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 4, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+/** A white disc with a soft halo, tinted per sky via the sprite colour. */
+export function discTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.12, 'rgba(255,255,255,1)');
+  g.addColorStop(0.15, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.4, 'rgba(255,255,255,0.14)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+export function glowTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,246,214,1)');
+  g.addColorStop(0.25, 'rgba(255,240,190,0.55)');
+  g.addColorStop(1, 'rgba(255,240,190,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/**
+ * The mural-covered stair tower at the C-D-E AC-box entrance. Stylised on purpose: CSK blue and yellow colour-blocking with
+ * two window bands and the entrance sign. It does not depict any person.
+ */
+export function muralTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 512;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#2b4fb0';
+  g.fillRect(0, 0, 256, 512);
+  const shards: [string, number[]][] = [
+    ['#39a7dc', [0, 0, 150, 0, 60, 170, 0, 120]],
+    ['#f9cd05', [10, 140, 120, 90, 150, 330, 30, 400]],
+    ['#ffb020', [120, 190, 256, 130, 256, 330, 160, 360]],
+    ['#f9cd05', [150, 300, 256, 280, 256, 470, 130, 470]],
+    ['#1d418c', [180, 20, 256, 0, 256, 120, 200, 140]],
+    ['#4fc3e8', [70, 30, 190, 60, 150, 140, 60, 130]],
+    ['#f15c19', [0, 330, 60, 300, 80, 440, 0, 470]],
+  ];
+  for (const [col, pts] of shards) {
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+    g.closePath();
+    g.fill();
+  }
+  for (const y of [78, 205]) {
+    g.fillStyle = '#26313f';
+    g.fillRect(70, y, 100, 56); // window band
+    g.strokeStyle = '#d7dde4';
+    g.lineWidth = 3;
+    g.strokeRect(70, y, 100, 56);
+    g.beginPath();
+    g.moveTo(120, y);
+    g.lineTo(120, y + 56);
+    g.moveTo(70, y + 28);
+    g.lineTo(170, y + 28);
+    g.stroke();
+  }
+  g.fillStyle = '#e4e6e2';
+  g.fillRect(70, 292, 34, 150); // pale pier beside the open entrance
+  g.fillStyle = '#16191f';
+  g.fillRect(104, 300, 70, 142); // open entrance
+  g.fillStyle = '#f9cd05';
+  g.fillRect(40, 450, 176, 40);
+  g.fillStyle = '#1d418c';
+  g.font = 'bold 22px sans-serif';
+  g.textAlign = 'center';
+  g.fillText('C-D-E', 128, 468);
+  g.font = 'bold 14px sans-serif';
+  g.fillText('(AC BOX)', 128, 486);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+export function gateSign(n: string): THREE.Sprite {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 80;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#f4f1e8';
+  g.beginPath();
+  g.roundRect(4, 4, 120, 72, 14);
+  g.fill();
+  g.fillStyle = '#26203a';
+  g.font = '600 18px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.fillText('GATE', 64, 28);
+  g.font = '800 40px system-ui, sans-serif';
+  g.fillText(n, 64, 66);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false }),
+  );
+  sp.scale.set(9, 5.6, 1);
+  return sp;
+}
+
+export function labelSprite(text: string, color = '#9fb0c8'): THREE.Sprite {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.font = '700 80px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.fillText(text, 128, 70);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false }),
+  );
+  sp.scale.set(15, 7.5, 1);
+  return sp;
+}

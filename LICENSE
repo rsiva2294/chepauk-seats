@@ -1,0 +1,51 @@
+Chepauk Seat Finder Contribution Licence
+
+Copyright (c) 2026 Sivakaminathan Muthusamy (https://sivakaminathan.in/). All rights reserved.
+
+This project is source-available. It is not open source. "The Software" means
+the code, documentation and other files in this repository. "The Owner" means
+the copyright holder named above.
+
+1. What you may do
+
+   a. Read the Software.
+   b. Fork the repository on GitHub, as GitHub's Terms of Service allow.
+   c. Copy, run and change the Software on your own devices, only to try it out
+      and to prepare contributions to this project.
+   d. Submit those changes to the Owner, for example as a pull request.
+
+2. What you may not do
+
+   Without the Owner's written permission, you may not:
+
+   a. redistribute, publish, sublicense or sell the Software, or any changed
+      version of it, other than in a fork described in 1b;
+   b. host or deploy the Software, or a changed version of it, for others to use;
+   c. use the Software, or any part of it, in another project, product or
+      service, whether commercial or not.
+
+3. Contributions
+
+   By submitting a contribution you confirm that you wrote it, or have the right
+   to submit it, and you grant the Owner a worldwide, perpetual, irrevocable,
+   royalty-free licence to use, copy, change, publish, distribute, sublicense and
+   relicense it, as part of this project or otherwise. You keep the copyright in
+   your contribution.
+
+4. What this licence does not cover
+
+   Third-party packages the Software depends on keep their own licences. Names,
+   trade marks and data belonging to others, including stadium, team and ticket
+   seller names and information, remain theirs, and this licence grants no rights
+   in them.
+
+5. Ending
+
+   If you break these terms, your permission under this licence ends.
+
+6. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE AND NONINFRINGEMENT. THE OWNER AND CONTRIBUTORS ARE NOT LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.

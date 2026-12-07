@@ -1,0 +1,22 @@
+node_modules
+dist
+*.tsbuildinfo
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+
+# Local Firebase and editor configs
+.firebase/
+.firebaserc
+.claude/
+
+# Third-party reference photos and research media (kept local only)
+public/photos/
+docs/reference/
+docs/drone-frames/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
