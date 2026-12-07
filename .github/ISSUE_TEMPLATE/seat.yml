@@ -1,0 +1,21 @@
+name: My seat is in the wrong place
+description: The row or seat number does not match your ticket or the stadium
+title: 'Seat: '
+body:
+  - type: markdown
+    attributes:
+      value: Thank you. Please do not post your ticket, booking number or QR code.
+  - type: input
+    id: seat
+    attributes:
+      label: Stand, row and seat
+      placeholder: D Lower, row A, seat 65
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: Where is it really?
+      placeholder: It is at the other end of the row, my row does not exist in the app...
+    validations:
+      required: true

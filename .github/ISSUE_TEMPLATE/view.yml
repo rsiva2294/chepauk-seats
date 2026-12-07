@@ -1,0 +1,28 @@
+name: My view looks wrong
+description: The view in the app does not match what you see from the seat
+title: 'View: '
+body:
+  - type: markdown
+    attributes:
+      value: Thank you. No technical knowledge needed, and a short answer is fine.
+  - type: input
+    id: seat
+    attributes:
+      label: Stand, row and seat
+      placeholder: I Upper, row F, seat 12 (the stand alone is fine)
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: What is different?
+      placeholder: A pillar blocks the pitch, the roof is lower, the railing is missing...
+    validations:
+      required: true
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo from the seat (optional)
+      description: >-
+        Drag it into this box. Only add a photo you took yourself, with no faces you can recognise. It will be public,
+        and by adding it you let this project use it to correct the model.
