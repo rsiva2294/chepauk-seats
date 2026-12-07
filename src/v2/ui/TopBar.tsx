@@ -15,6 +15,9 @@ export function TopBar({ match }: { match: MatchConfig }) {
         <b>{match.title}</b>
         {match.subtitle && <span>{match.subtitle}</span>}
       </div>
+      <a className="credit-pill guide-pill" href="/guide/">
+        <b>Stadium guide</b>
+      </a>
       <Credit className="credit-pill" />
       <span className="badge">Prototype</span>
     </header>
