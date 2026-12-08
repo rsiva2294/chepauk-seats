@@ -143,14 +143,14 @@ export function buildField(scene: THREE.Scene): Field {
   const screenTex = new THREE.CanvasTexture(scv);
   screenTex.colorSpace = THREE.SRGBColorSpace;
   for (const sign of [-1, 1]) {
-    // North (G) fits strictly inside ±8.7m of the 18.8m split; South (KMK) sits recessed against the raised podium wall below Row A.
+    // North (G) sits on the open sightscreen plaza; South (KMK) stands prominent on the open pavilion forecourt at 180°.
     const isNorth = sign === -1;
-    const scrW = isNorth ? 15.6 : 13.5;
-    const scrH = isNorth ? 6.0 : 3.2;
-    const recW = isNorth ? 17.4 : 14.5;
-    const recH = isNorth ? 6.6 : 3.5;
-    const zScr = isNorth ? -76.4 : 77.6;
-    const zRec = isNorth ? -76.9 : 78.1;
+    const scrW = isNorth ? 22.0 : 18.5;
+    const scrH = isNorth ? 6.2 : 4.8;
+    const recW = isNorth ? 23.6 : 20.0;
+    const recH = isNorth ? 6.8 : 5.2;
+    const zScr = isNorth ? -76.5 : 78.6;
+    const zRec = isNorth ? -77.1 : 79.2;
     const screen = new THREE.Mesh(
       new THREE.BoxGeometry(scrW, scrH, 0.5),
       new THREE.MeshLambertMaterial({ map: screenTex, emissive: 0x15171b }),
