@@ -171,22 +171,19 @@ export function labelSprite(text: string, color = '#9fb0c8'): THREE.Sprite {
   return sp;
 }
 
-/** Crisp white-and-dark-green heritage signboard for Madras Cricket Club. */
+/** Crisp white-and-charcoal heritage signboard for Madras Cricket Club. */
 export function mccSignTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 1024;
-  c.height = 96;
+  c.height = 80;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#f8fafc';
-  g.fillRect(0, 0, 1024, 96);
-  g.strokeStyle = '#143d2e';
-  g.lineWidth = 6;
-  g.strokeRect(4, 4, 1016, 88);
-  g.fillStyle = '#143d2e';
+  g.fillStyle = '#f2efe8';
+  g.fillRect(0, 0, 1024, 80);
+  g.fillStyle = '#1e242b';
   g.font = 'bold 42px Georgia, serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('MADRAS CRICKET CLUB  Estd. 1846', 512, 50);
+  g.fillText('MADRAS CRICKET CLUB', 512, 42);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;

@@ -691,8 +691,8 @@ export function buildStadiumArchitecture(
         scene.add(bMesh);
         geos.push(bMesh.geometry);
       }
-    } else {
-      // KMK & MCC open 2-level pavilion balconies with mid slab, glass balustrades & silver rails
+    } else if (id === 'KMK') {
+      // KMK open 2-level pavilion balconies with mid slab, glass balustrades & silver rails
       const midY = Math.min((soffitY + boxTopY) / 2, sightLimit(rGlass - 0.6) - 1.0);
       const midSlab = sectorSurface(
         a0 + 0.4,
@@ -734,8 +734,8 @@ export function buildStadiumArchitecture(
         balRail.dispose();
       }
 
-      // Configurable per-match banners on KMK (middle balcony + lower podium) and MCC (above terracotta roof + skybridge)
-      if (id === 'KMK' && kmkBannerMat && lowerBannerMat) {
+      // Configurable per-match banners on KMK (middle balcony + lower podium)
+      if (kmkBannerMat && lowerBannerMat) {
         const midBan = new THREE.Mesh(
           cylinderArc(rGlass - 0.64, 0.92, midY - 0.06, a0 + 0.5, a1 - 0.5, Math.max(20, Math.round(span))),
           kmkBannerMat,
@@ -753,7 +753,26 @@ export function buildStadiumArchitecture(
         );
         scene.add(midBan, lowBan);
         geos.push(midBan.geometry, lowBan.geometry);
-      } else if (id === 'MCC' && standBannerMat && lowerBannerMat) {
+      }
+    } else {
+      // MCC single Level 3 hospitality balcony (MCC Box 1–8) with 7 box dividers, glass balustrade & skybridge banner
+      const balY = soffitY + 0.35;
+      const height = Math.max(0.3, Math.min(1.0, sightLimit(rGlass - 0.45) - balY - 0.05));
+      const balGlass = cylinderArc(rGlass - 0.45, height, balY + height / 2, a0 + 0.8, a1 - 0.8, 16);
+      bGlass.push(prep(balGlass));
+      balGlass.dispose();
+      const balRail = cylinderArc(rGlass - 0.45, 0.045, balY + height + 0.02, a0 + 0.8, a1 - 0.8, 16);
+      bSilver.push(prep(balRail));
+      balRail.dispose();
+
+      // 7 partition walls separating MCC Box 1–8
+      for (let b = 1; b < 8; b++) {
+        const bDeg = a0 + 1.0 + ((span - 2.0) * b) / 8;
+        const bp = polarToWorld((rGlass + rBack) / 2, bDeg, (soffitY + boxTopY) / 2);
+        pushBox(bConcrete, 0.14, boxTopY - soffitY - 0.4, 4.4, bp.x, bp.y, bp.z, -bDeg * DEG);
+      }
+
+      if (standBannerMat && lowerBannerMat) {
         const mccBan = new THREE.Mesh(
           cylinderArc(rGlass - 0.64, 0.9, soffitY - 0.1, a0 + 0.6, a1 - 0.6, 16),
           standBannerMat,
@@ -882,6 +901,19 @@ export function buildStadiumArchitecture(
         );
         const low = polarToWorld(def.roofOuterRadiusM - 5.2, aa, boxTopY + 1);
         pushTube(bDark, new THREE.Vector3(front.x, front.y, front.z), new THREE.Vector3(low.x, low.y, low.z), 0.08, 4);
+      }
+
+      // Horizontal tie-beam joining adjacent roof mast collars across each bay (matches NVA & MCC render)
+      if (k > 0) {
+        const prevA = a0 + span * ((k - 0.5) / tents);
+        const prevCollar = polarToWorld(def.roofOuterRadiusM * 0.93, prevA, upperSlab.yOut + 1.8);
+        pushTube(
+          bTruss,
+          new THREE.Vector3(prevCollar.x, prevCollar.y, prevCollar.z),
+          new THREE.Vector3(collar.x, collar.y, collar.z),
+          0.16,
+          5,
+        );
       }
     }
   }
