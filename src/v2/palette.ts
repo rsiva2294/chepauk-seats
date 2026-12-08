@@ -12,7 +12,7 @@ const CSK_YELLOW: Rgb = [0.98, 0.68, 0]; // #FAAD00
 const STAND_NAVY: Rgb = [0.075, 0.15, 0.34];
 /**
  * Real chair colour per stand, read from the Mappls RealVerse 3D model of the ground (top-down view):
- * the north end (H, G, F) and the KMK terrace are blue; the east (E, D, C), MCC and the west (K, J, I) stands are yellow.
+ * the north end (H, G, F), KMK and MCC Terrace are blue; the east (E, D, C) and west (K, J, I) stands are yellow.
  * A small per-seat shade variation stops the rows reading as flat paint.
  */
 const STAND_CHAIR: Record<string, Rgb> = {
@@ -23,20 +23,23 @@ const STAND_CHAIR: Record<string, Rgb> = {
   E: CSK_YELLOW,
   D: CSK_YELLOW,
   C: CSK_YELLOW,
-  MCC: CSK_YELLOW,
+  MCC: STAND_NAVY,
   K: CSK_YELLOW,
   J: CSK_YELLOW,
   I: CSK_YELLOW,
 };
 
 // KMK's lower tier is a brighter cobalt than its navy upper tier (inauguration/BBL footage);
-// North upper tiers (F/G/H) read as lighter teal-slate blue than their dark navy lower bowls.
+// North upper tiers (F/G/H) read as lighter teal-slate blue than their dark navy lower bowls;
+// MCC-lower is the club lawn patio seating in front of the heritage veranda.
 const KMK_LOWER: Rgb = [0.13, 0.26, 0.64];
 const NORTH_UPPER: Rgb = [0.16, 0.34, 0.44];
+const MCC_LAWN: Rgb = [0.68, 0.63, 0.52];
 
 export function chairColor(sectionId: string, seatIndex: number): Rgb {
   let base: Rgb;
   if (sectionId === 'KMK-lower') base = KMK_LOWER;
+  else if (sectionId === 'MCC-lower') base = MCC_LAWN;
   else if (sectionId === 'G-upper' || sectionId === 'H-upper' || sectionId === 'F-upper') base = NORTH_UPPER;
   else base = STAND_CHAIR[sectionId.split('-')[0]] ?? CSK_YELLOW;
   const shade = 0.88 + (((seatIndex * 2654435761) >>> 0) % 13) / 100;

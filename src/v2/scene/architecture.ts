@@ -5,6 +5,7 @@ import { polarToWorld } from '../../engine/stadiumLayout';
 import { LOWER_BOXES, type Stadium, type TierGeom } from '../seats';
 import { cylinderArc, DEG, sectorSurface } from './geometry';
 import { SEAT_PLAN, planAisles } from '../seatPlan';
+import { matchBannerTexture } from './textures';
 
 const BOUNDARY_RADIUS_M = 70;
 
@@ -223,9 +224,36 @@ export function buildStadiumArchitecture(
     side: THREE.BackSide,
   });
   const cableMat = new THREE.LineBasicMaterial({ color: 0x5d6470 });
+  const mccLawnMat = new THREE.MeshStandardMaterial({
+    color: 0x4e8c38,
+    roughness: 0.92,
+    metalness: 0.01,
+    side: THREE.DoubleSide,
+  });
+  const whiteFenceMat = new THREE.MeshStandardMaterial({
+    color: 0xf1f5f9,
+    roughness: 0.6,
+    metalness: 0.05,
+    side: THREE.DoubleSide,
+  });
+
+  // Configurable per-match fascia banner materials (rendered on KMK, MCC & C–K hospitality noses)
+  const banners = stadium.match.banners;
+  const bannerMaterials: THREE.MeshBasicMaterial[] = [];
+  const makeBannerMat = (variant: 'stand' | 'kmk' | 'lower') => {
+    const tex = matchBannerTexture(banners!, variant);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide });
+    bannerMaterials.push(mat);
+    return mat;
+  };
+  const standBannerMat = banners ? makeBannerMat('stand') : null;
+  const kmkBannerMat = banners ? makeBannerMat('kmk') : null;
+  const lowerBannerMat = banners ? makeBannerMat('lower') : null;
 
   // Buckets for static merging across all 11 stands
+  const geos: THREE.BufferGeometry[] = [];
   const bConcrete: THREE.BufferGeometry[] = [];
+  const bWhiteFence: THREE.BufferGeometry[] = [];
   const bDeck: THREE.BufferGeometry[] = [];
   const bSteps: THREE.BufferGeometry[] = [];
   const bSoffit: THREE.BufferGeometry[] = [];
@@ -306,9 +334,34 @@ export function buildStadiumArchitecture(
     const gBox = stadium.geom.get(`${id}-box`)!;
     const gUpper = stadium.geom.get(`${id}-upper`)!;
 
-    const lowerSlab = addPickableSlab(`${id}-lower`, gLower, 0.55, 0.6, deckMat);
+    const lowerSlab = addPickableSlab(`${id}-lower`, gLower, 0.55, 0.6, id === 'MCC' ? mccLawnMat : deckMat);
     addPickableSlab(`${id}-box`, gBox, 0.5, 0.5, concreteMat);
     const upperSlab = addPickableSlab(`${id}-upper`, gUpper, 0.5, 0.6, deckMat);
+
+    // MCC Lawn white picket fence (198.5°–223.5°) instead of concrete bleacher lip wall
+    if (id === 'MCC') {
+      const la0 = a0 + 0.5;
+      const la1 = a1 - 0.5;
+      const rFence = lowerSlab.rIn - 0.4;
+      const pickets = 54;
+      for (let i = 0; i <= pickets; i++) {
+        const deg = la0 + ((la1 - la0) * i) / pickets;
+        const p = polarToWorld(rFence, deg, 0.55);
+        pushBox(bWhiteFence, 0.07, 1.05, 0.04, p.x, p.y, p.z, -deg * DEG);
+      }
+      for (const ry of [0.28, 0.85]) {
+        const rail = cylinderArc(rFence, 0.05, ry, la0, la1, 18);
+        bWhiteFence.push(prep(rail));
+        rail.dispose();
+      }
+      for (const sideDeg of [la0, la1]) {
+        for (let k = 0; k <= 12; k++) {
+          const r = rFence + (k * 9.5) / 12;
+          const p = polarToWorld(r, sideDeg, 0.55);
+          pushBox(bWhiteFence, 0.04, 1.05, 0.07, p.x, p.y, p.z, -sideDeg * DEG);
+        }
+      }
+    }
 
     // F Stand: lower hospitality boxes and the Media room, built on the back of the lower tier
     let lowerBoxFront: number | null = null;
@@ -373,7 +426,7 @@ export function buildStadiumArchitecture(
       }
     }
 
-    // Lower front lip wall (split around G sightscreen gap)
+    // Lower front lip wall (split around G sightscreen gap; skipped on MCC flat lawn)
     if (id === 'G') {
       for (const [sA, sB] of [
         [a0, 353.5],
@@ -383,7 +436,7 @@ export function buildStadiumArchitecture(
         bConcrete.push(prep(fw));
         fw.dispose();
       }
-    } else {
+    } else if (id !== 'MCC') {
       const fw = cylinderArc(
         lowerSlab.rIn,
         Math.max(0.6, lowerSlab.yIn + 0.1),
@@ -396,9 +449,9 @@ export function buildStadiumArchitecture(
       fw.dispose();
     }
 
-    // Radial aisle steps + silver tubular handrails (Lower — skip G split)
+    // Radial aisle steps + silver tubular handrails (Lower — skip G split & flat MCC lawn)
     const lowerSec = stadium.sectionById.get(`${id}-lower`)!;
-    if (id !== 'G') {
+    if (id !== 'G' && id !== 'MCC') {
       for (const deg of aisleAnglesDeg(a0, a1, lowerSec.id, lowerSec.blocks)) {
         const aisle = sectorSurface(
           deg - 0.36,
@@ -628,6 +681,16 @@ export function buildStadiumArchitecture(
       );
       bSilver.push(prep(rail));
       rail.dispose();
+
+      // Configurable per-match LED/fascia banner along the C–K hospitality soffit nose (kept below soffitY)
+      if (standBannerMat) {
+        const bMesh = new THREE.Mesh(
+          cylinderArc(rGlass - 0.94, 0.95, soffitY - 0.48, a0 + 0.5, a1 - 0.5, Math.max(16, Math.round(span))),
+          standBannerMat,
+        );
+        scene.add(bMesh);
+        geos.push(bMesh.geometry);
+      }
     } else {
       // KMK & MCC open 2-level pavilion balconies with mid slab, glass balustrades & silver rails
       const midY = Math.min((soffitY + boxTopY) / 2, sightLimit(rGlass - 0.6) - 1.0);
@@ -669,6 +732,35 @@ export function buildStadiumArchitecture(
         );
         bSilver.push(prep(balRail));
         balRail.dispose();
+      }
+
+      // Configurable per-match banners on KMK (middle balcony + lower podium) and MCC (above terracotta roof + skybridge)
+      if (id === 'KMK' && kmkBannerMat && lowerBannerMat) {
+        const midBan = new THREE.Mesh(
+          cylinderArc(rGlass - 0.64, 0.92, midY - 0.06, a0 + 0.5, a1 - 0.5, Math.max(20, Math.round(span))),
+          kmkBannerMat,
+        );
+        const lowBan = new THREE.Mesh(
+          cylinderArc(
+            lowerSlab.rIn - 0.05,
+            0.82,
+            lowerSlab.yIn - 0.44,
+            a0 + 0.5,
+            a1 - 0.5,
+            Math.max(20, Math.round(span)),
+          ),
+          lowerBannerMat,
+        );
+        scene.add(midBan, lowBan);
+        geos.push(midBan.geometry, lowBan.geometry);
+      } else if (id === 'MCC' && standBannerMat && lowerBannerMat) {
+        const mccBan = new THREE.Mesh(
+          cylinderArc(rGlass - 0.64, 0.9, soffitY - 0.1, a0 + 0.6, a1 - 0.6, 16),
+          standBannerMat,
+        );
+        const bridgeBan = new THREE.Mesh(cylinderArc(93.55, 0.85, 16.5, 195.4, 198.6, 4), lowerBannerMat);
+        scene.add(mccBan, bridgeBan);
+        geos.push(mccBan.geometry, bridgeBan.geometry);
       }
     }
 
@@ -812,8 +904,8 @@ export function buildStadiumArchitecture(
     return geo;
   };
 
-  const geos: THREE.BufferGeometry[] = [];
   geos.push(addMerged(scene, bConcrete, concreteMat, true, true));
+  geos.push(addMerged(scene, bWhiteFence, whiteFenceMat, true, true));
   geos.push(addMerged(scene, bDeck, deckMat, false, true));
   geos.push(addMerged(scene, bSteps, stepMat, false, true));
   geos.push(addMerged(scene, bSoffit, soffitWarmMat, true, true));
@@ -858,7 +950,11 @@ export function buildStadiumArchitecture(
         roofTopMat,
         roofUnderMat,
         cableMat,
+        mccLawnMat,
+        whiteFenceMat,
+        ...bannerMaterials,
       ].forEach((m) => m.dispose());
+      bannerMaterials.forEach((m) => m.map?.dispose());
     },
   };
 }

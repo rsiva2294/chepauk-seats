@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { MatchBanners } from '../match';
 
 /** Floodlight head: a grid of lamps. */
 export function lampTexture(): THREE.CanvasTexture {
@@ -168,4 +169,89 @@ export function labelSprite(text: string, color = '#9fb0c8'): THREE.Sprite {
   );
   sp.scale.set(15, 7.5, 1);
   return sp;
+}
+
+/** Crisp white-and-dark-green heritage signboard for Madras Cricket Club. */
+export function mccSignTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 96;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#f8fafc';
+  g.fillRect(0, 0, 1024, 96);
+  g.strokeStyle = '#143d2e';
+  g.lineWidth = 6;
+  g.strokeRect(4, 4, 1016, 88);
+  g.fillStyle = '#143d2e';
+  g.font = 'bold 42px Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('MADRAS CRICKET CLUB  Estd. 1846', 512, 50);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/**
+ * Generates an inward-facing fascia banner texture from a MatchConfig's `banners` settings.
+ * `repeat.x = -1, offset.x = 1` un-mirrors CylinderGeometry UVs when viewed from inside the bowl.
+ */
+export function matchBannerTexture(banners: MatchBanners, variant: 'stand' | 'kmk' | 'lower'): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = variant === 'lower' ? 1024 : 2048;
+  c.height = 96;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 0, c.width, 0);
+  const stops = banners.gradient;
+  stops.forEach((col, i) => grad.addColorStop(stops.length === 1 ? 0 : i / (stops.length - 1), col));
+  g.fillStyle = grad;
+  g.fillRect(0, 0, c.width, c.height);
+
+  // Subtle top/bottom border rule for crisp architectural separation
+  g.fillStyle = 'rgba(255,255,255,0.22)';
+  g.fillRect(0, 0, c.width, 4);
+  g.fillRect(0, c.height - 4, c.width, 4);
+
+  g.fillStyle = banners.textColor;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+
+  if (variant === 'kmk') {
+    g.font = '800 38px system-ui, sans-serif';
+    g.fillText(banners.event, c.width * 0.19, 50);
+    g.fillText(banners.event, c.width * 0.81, 50);
+    // Centered permanent KMK plaque
+    g.fillStyle = '#f8fafc';
+    g.fillRect(c.width * 0.36, 18, c.width * 0.28, 60);
+    g.fillStyle = '#111827';
+    g.font = '800 26px system-ui, sans-serif';
+    g.fillText('KALAIGNAR M. KARUNANIDHI STAND', c.width * 0.5, 49);
+  } else if (variant === 'lower') {
+    const city = banners.city ?? banners.event;
+    g.font = '800 34px system-ui, sans-serif';
+    g.fillText(city, c.width * 0.25, 50);
+    g.fillText(banners.event, c.width * 0.75, 50);
+  } else {
+    const teams = banners.teams ?? [];
+    const mid = banners.city ?? banners.event;
+    const parts =
+      teams.length >= 2
+        ? [teams[0], mid, teams[1], banners.event]
+        : teams.length === 1
+          ? [banners.event, mid, teams[0]]
+          : [banners.event, mid, banners.event];
+    g.font = '800 34px system-ui, sans-serif';
+    parts.forEach((label, i) => {
+      g.fillText(label, ((i + 0.5) / parts.length) * c.width, 50);
+    });
+  }
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.wrapS = THREE.RepeatWrapping;
+  t.repeat.x = -1;
+  t.offset.x = 1;
+  return t;
 }

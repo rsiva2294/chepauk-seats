@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { STADIUM_GATES, STAND_DEFINITIONS, STAND_ORDER } from '../../data/chepaukData';
 import { polarToWorld } from '../../engine/stadiumLayout';
 import { DEG, sectorSurface } from './geometry';
-import { gateSign, labelSprite, muralTexture } from './textures';
+import { gateSign, labelSprite, mccSignTexture, muralTexture } from './textures';
 
 /** South KMK Pavilion block (rebuilt 2023 on the former Anna Pavilion site): start deg, end deg, radius. */
 const PAVILION_BLOCKS: readonly (readonly [number, number, number])[] = [[143, 195, 126]];
@@ -150,15 +150,107 @@ export function buildFacades(scene: THREE.Scene): THREE.Mesh[] {
     scene.add(portalMesh);
   }
 
-  // MCC distinctive reddish-terracotta lower clubhouse veranda awning (visible in drone & aerial footage)
+  // Heritage Madras Cricket Club (MCC) 2-storey clubhouse, green veranda, terracotta roof & central gable (198°–224°)
   {
     const mcc = STAND_DEFINITIONS.MCC;
-    const veranda = new THREE.Mesh(
-      sectorSurface(mcc.startDeg + 1, mcc.endDeg - 1, 91, 13.4, 96, 12.6, 16),
-      new THREE.MeshLambertMaterial({ color: 0x8f3e32, side: THREE.DoubleSide }),
+    const a0 = mcc.startDeg + 0.8;
+    const a1 = mcc.endDeg - 0.8;
+    const mid = (a0 + a1) / 2;
+    const segs = 16;
+
+    // Clubhouse canvas texture: cream render, red-brick ground piers, dark glazed club gallery windows
+    const mc = document.createElement('canvas');
+    mc.width = 256;
+    mc.height = 256;
+    const mg = mc.getContext('2d')!;
+    mg.fillStyle = '#ede8de';
+    mg.fillRect(0, 0, 256, 256);
+    mg.fillStyle = '#313a45';
+    for (const bx of [16, 80, 144, 208]) {
+      mg.fillRect(bx, 18, 46, 54); // Level 2 gallery glass
+      mg.fillRect(bx, 108, 46, 56); // Upper veranda doors
+      mg.fillRect(bx, 182, 46, 66); // Ground club lounge doors
+    }
+    mg.fillStyle = '#8d4234'; // Heritage brick piers on ground floor
+    for (const px of [0, 64, 128, 192]) mg.fillRect(px, 174, 14, 82);
+    const mccTex = new THREE.CanvasTexture(mc);
+    mccTex.colorSpace = THREE.SRGBColorSpace;
+    mccTex.wrapS = THREE.RepeatWrapping;
+    mccTex.repeat.set(3, 1);
+
+    // Main 2-storey clubhouse wall behind the veranda (r = 89.2 m, y = 0..14.6 m)
+    const wall = new THREE.Mesh(
+      new THREE.CylinderGeometry(89.2, 89.2, 14.6, segs, 1, true, Math.PI - a1 * DEG, (a1 - a0) * DEG),
+      new THREE.MeshLambertMaterial({ map: mccTex, side: THREE.DoubleSide }),
     );
-    veranda.castShadow = true;
-    scene.add(veranda);
+    wall.position.y = 7.3;
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    scene.add(wall);
+
+    // Veranda deck & dark-green heritage columns/rail (r = 85.0..89.2 m, y = 4.6..8.4 m)
+    const deck = new THREE.Mesh(
+      sectorSurface(a0, a1, 84.8, 4.6, 89.4, 4.6, segs),
+      new THREE.MeshLambertMaterial({ color: 0xd9d4ca, side: THREE.DoubleSide }),
+    );
+    scene.add(deck);
+    const greenMat = new THREE.MeshLambertMaterial({ color: 0x164a37, side: THREE.DoubleSide });
+    const vRail = new THREE.Mesh(
+      new THREE.CylinderGeometry(84.9, 84.9, 0.95, segs, 1, true, Math.PI - a1 * DEG, (a1 - a0) * DEG),
+      greenMat,
+    );
+    vRail.position.y = 5.1;
+    scene.add(vRail);
+    for (let k = 0; k <= 8; k++) {
+      const deg = a0 + ((a1 - a0) * k) / 8;
+      const p = polarToWorld(85.0, deg, 4.2);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 8.4, 0.28), greenMat);
+      post.position.set(p.x, p.y, p.z);
+      post.lookAt(0, p.y, 0);
+      scene.add(post);
+    }
+
+    // Sloped terracotta tiled veranda roof + green fascia trim + central gable pediment
+    const roof = new THREE.Mesh(
+      sectorSurface(a0 - 0.3, a1 + 0.3, 84.2, 8.35, 91.5, 11.4, segs),
+      new THREE.MeshLambertMaterial({ color: 0xa24633, side: THREE.DoubleSide }),
+    );
+    roof.castShadow = true;
+    scene.add(roof);
+    const eave = new THREE.Mesh(
+      new THREE.CylinderGeometry(84.2, 84.2, 0.38, segs, 1, true, Math.PI - (a1 + 0.3) * DEG, (a1 - a0 + 0.6) * DEG),
+      greenMat,
+    );
+    eave.position.y = 8.35;
+    scene.add(eave);
+
+    const gp = polarToWorld(84.2, mid, 9.15);
+    const gable = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.8, 3), greenMat);
+    gable.position.set(gp.x, gp.y, gp.z);
+    gable.lookAt(0, gp.y, 0);
+    gable.rotateY(Math.PI / 2);
+    scene.add(gable);
+
+    // "MADRAS CRICKET CLUB Estd. 1846" signboard centered on veranda beam
+    const sp = polarToWorld(84.7, mid, 4.45);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 1.35),
+      new THREE.MeshBasicMaterial({ map: mccSignTexture() }),
+    );
+    sign.position.set(sp.x, sp.y, sp.z);
+    sign.lookAt(0, sp.y, 0);
+    scene.add(sign);
+
+    // Enclosed skybridge linking KMK (196°) and MCC (198°) at Level 2/3
+    const bp = polarToWorld(95.2, 197, 16.5);
+    const bridge = new THREE.Mesh(
+      new THREE.BoxGeometry(6.4, 2.4, 3.2),
+      new THREE.MeshLambertMaterial({ color: 0xd9d4ca }),
+    );
+    bridge.position.set(bp.x, bp.y, bp.z);
+    bridge.lookAt(0, bp.y, 0);
+    bridge.castShadow = true;
+    scene.add(bridge);
   }
 
   return facades;

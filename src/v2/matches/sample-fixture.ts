@@ -10,6 +10,13 @@ export const sampleFixture: MatchConfig = {
   title: 'Sample fixture',
   subtitle: 'Placeholder prices · M. A. Chidambaram Stadium',
   defaultPreset: 'ipl_afternoon',
+  banners: {
+    event: 'TATA IPL',
+    city: 'சென்னை · CHENNAI',
+    teams: ['CHENNAI SUPER KINGS'],
+    gradient: ['#facc15', '#eab308', '#facc15'],
+    textColor: '#111827',
+  },
   prices: {
     'C-lower': 800,
     'D-lower': 800,
