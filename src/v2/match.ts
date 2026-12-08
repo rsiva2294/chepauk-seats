@@ -8,6 +8,19 @@ import type { MatchPreset, MatchPresetId } from '../types/stadium';
  *
  * Prices are display-only. There is no live inventory or live pricing anywhere in the app.
  */
+export interface MatchBanners {
+  /** Primary tournament/event banner text (e.g. "BIG BASH CHENNAI", "TATA IPL"). */
+  event: string;
+  /** Local/Tamil city label shown between team panels (e.g. "சென்னை"). */
+  city?: string;
+  /** Team names rotated across stand fascia panels. */
+  teams?: readonly string[];
+  /** Left-to-right gradient colours for the fascia ribbon. */
+  gradient: readonly [string, string, ...string[]];
+  /** Text colour rendered over the fascia ribbon. */
+  textColor: string;
+}
+
 export interface MatchConfig {
   /** URL-safe id, selectable with ?match=<id>. */
   id: string;
@@ -29,6 +42,8 @@ export interface MatchConfig {
   defaultPreset?: MatchPresetId;
   /** Starting budget per ticket. Defaults to the median section price. */
   defaultBudget?: number;
+  /** Per-match stadium fascia banners (LED ribbons, KMK/MCC strips, skybridge wrap). */
+  banners?: MatchBanners;
   /** Where to buy tickets. Links open the seller's own seat map, at best on the right stand, never on a seat. */
   booking?: {
     seller: string;

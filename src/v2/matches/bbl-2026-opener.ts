@@ -26,6 +26,13 @@ export const bbl2026Opener: MatchConfig = {
   // For comparison. The ODI preset is left out to keep four choices.
   presets: ['ipl_night', 'ipl_afternoon', 'test_morning'],
   defaultBudget: 3000,
+  banners: {
+    event: 'BIG BASH CHENNAI',
+    city: 'சென்னை · CHENNAI',
+    teams: ['MELBOURNE RENEGADES', 'PERTH SCORCHERS'],
+    gradient: ['#c81d4e', '#2554c7', '#e35d1c'],
+    textColor: '#ffffff',
+  },
   booking: {
     seller: 'District',
     url: districtSeats('6ab6aa4cbfc6c75385dd70b8'),
