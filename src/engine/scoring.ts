@@ -48,10 +48,11 @@ export function scoreSeat(
   const horizontalDist = Math.hypot(seat.x, seat.z);
   const elevationDeg = Math.atan2(seat.eyeY, horizontalDist) * RAD2DEG;
   let sElev: number;
-  if (elevationDeg >= 11 && elevationDeg <= 26) {
+  // The ideal band starts at the height of the hospitality boxes (about 5.5° down to the pitch)
+  if (elevationDeg >= 5.5 && elevationDeg <= 26) {
     sElev = 100;
-  } else if (elevationDeg < 11) {
-    sElev = clamp(45 + ((elevationDeg - 2) / 9) * 55, 25, 100);
+  } else if (elevationDeg < 5.5) {
+    sElev = clamp(45 + ((elevationDeg - 2) / 3.5) * 55, 25, 100);
   } else {
     // Steepness dropoff toward 34°+
     sElev = clamp(100 - (elevationDeg - 26) * 4.5, 40, 100);

@@ -21,6 +21,9 @@ export interface TierSpec {
   rowRiseM: number;
   gates: string[];
   hasRoofOverhang: boolean;
+  /** Optional arc for this tier when it is narrower or wider than the stand's own (degrees) */
+  startDeg?: number;
+  endDeg?: number;
   /** Optional split wedges inside the stand (e.g., G Level 1 flanking the sightscreen) */
   splitSightscreenGapDeg?: number;
   /** Number of hospitality boxes if tierKind === 'box' */
