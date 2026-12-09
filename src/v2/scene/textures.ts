@@ -152,22 +152,39 @@ export function gateSign(n: string): THREE.Sprite {
   return sp;
 }
 
-export function labelSprite(text: string, color = '#9fb0c8'): THREE.Sprite {
+/**
+ * A stand's name on a quiet dark badge that keeps the same size on screen at any zoom. It is placed
+ * above the roofs; from outside the ground, walls still hide the labels behind them.
+ */
+export function labelSprite(text: string): THREE.Sprite {
   const c = document.createElement('canvas');
-  c.width = 256;
   c.height = 128;
+  c.width = 56 + Math.max(72, text.length * 66);
   const ctx = c.getContext('2d')!;
-  ctx.font = '700 80px system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(17, 23, 34, 0.6)';
+  ctx.beginPath();
+  ctx.roundRect(8, 16, c.width - 16, c.height - 32, 48);
+  ctx.fill();
+  ctx.font = '600 70px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = color;
-  ctx.fillText(text, 128, 70);
+  ctx.fillStyle = '#e6ebf3';
+  ctx.fillText(text, c.width / 2, 68);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false }),
+    new THREE.SpriteMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      sizeAttenuation: false,
+      fog: false,
+      toneMapped: false,
+    }),
   );
-  sp.scale.set(15, 7.5, 1);
+  const height = 0.028; // a quiet badge, with letters about 12 px tall on a laptop screen
+  sp.scale.set((height * c.width) / c.height, height, 1);
+  sp.renderOrder = 10;
   return sp;
 }
 

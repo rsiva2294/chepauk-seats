@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { polarToWorld } from '../../engine/stadiumLayout';
 
+/** Neighbouring sports grounds, placed after a published site plan of the venue: not surveyed. */
+const TENNIS = { x: 30, z: 182, w: 66, d: 38 }; // courts south of Anna Pavilion
+const MAC_B = { x: -98, z: -136, w: 64, d: 44 }; // practice ground to the north-west
+
 /**
  * Surroundings calibrated against Google Maps/Earth & 4K drone footage:
  * - Nearly straight N-S MRTS elevated viaduct + Buckingham Canal along the East side (x ~ 188 m)
@@ -25,6 +29,8 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
   const SEA_X = 605;
   const inTrack = (x: number, z: number) => Math.abs(x - trackX(z)) < 26 && z > TRACK_Z0 && z < TRACK_Z1;
   const inPool = (x: number, z: number) => Math.hypot(x - 94, z + 148) < 28;
+  const inSports = (x: number, z: number) =>
+    [TENNIS, MAC_B].some((a) => Math.abs(x - a.x) < a.w / 2 + 10 && Math.abs(z - a.z) < a.d / 2 + 10);
 
   // Marina Beach & Bay of Bengal along the N-S eastern coastline
   const sand = new THREE.Mesh(
@@ -179,6 +185,59 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
     }
   }
 
+  // Tennis courts and the MAC B ground
+  {
+    const flat = (area: typeof TENNIS, width: number, height: number, draw: (g: CanvasRenderingContext2D) => void) => {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      draw(c.getContext('2d')!);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(area.w, area.d), new THREE.MeshLambertMaterial({ map: tex }));
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(area.x, 0.07, area.z);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+    };
+    flat(TENNIS, 528, 304, (g) => {
+      g.fillStyle = '#6f8f5f';
+      g.fillRect(0, 0, 528, 304);
+      g.strokeStyle = '#f4f4ee';
+      g.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        const x = 20 + i * 126;
+        g.fillStyle = '#b8603f'; // clay
+        g.fillRect(x, 24, 108, 256);
+        g.strokeRect(x + 8, 52, 92, 200);
+        g.strokeRect(x + 20, 52, 68, 200);
+        g.strokeRect(x + 20, 98, 68, 108);
+        g.beginPath();
+        g.moveTo(x + 54, 98);
+        g.lineTo(x + 54, 206);
+        g.moveTo(x, 152);
+        g.lineTo(x + 108, 152);
+        g.stroke();
+      }
+    });
+    flat(MAC_B, 512, 352, (g) => {
+      g.fillStyle = '#8d8a64';
+      g.fillRect(0, 0, 512, 352);
+      g.fillStyle = '#5a8a3a';
+      g.beginPath();
+      g.ellipse(256, 176, 244, 164, 0, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#f4f4ee';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.ellipse(256, 176, 222, 148, 0, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = '#c3a878'; // pitches
+      for (let i = -1; i <= 1; i++) g.fillRect(246 + i * 30, 104, 20, 144);
+    });
+  }
+
   // Wallajah Road along the north side (gates 8-11 open onto it)
   {
     const rc = document.createElement('canvas');
@@ -249,6 +308,7 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
     if (p.x > SAND_X - 18) continue;
     if (inTrack(p.x, p.z) || inPool(p.x, p.z)) continue;
     if (Math.abs(p.z + 172) < 12 && p.x > -420 && p.x < 280) continue; // Wallajah Road
+    if (inSports(p.x, p.z)) continue;
     const w = 8 + rand() * 18;
     const d = 8 + rand() * 18;
     const h = 5 + rand() * (rad > 330 ? 34 : 15);
@@ -272,8 +332,9 @@ export function buildSurroundings(scene: THREE.Scene): { seaMat: THREE.MeshLambe
     const deg = rand() * 360;
     const rad = 148 + Math.pow(rand(), 1.5) * 320;
     const p = polarToWorld(rad, deg, 0);
+    if (deg > 154 && deg < 184 && rad < 195) continue; // open forecourt in front of Anna Pavilion
     if (p.x > SAND_X - 12) continue;
-    if (inTrack(p.x, p.z) || inPool(p.x, p.z)) continue;
+    if (inTrack(p.x, p.z) || inPool(p.x, p.z) || inSports(p.x, p.z)) continue;
     if (Math.abs(p.z + 172) < 12 && p.x > -420 && p.x < 280) continue;
     const sz = 3.5 + rand() * 4.5;
     m4.makeScale(sz, sz * 1.1, sz).setPosition(p.x, sz * 0.9, p.z);

@@ -4,7 +4,7 @@ import { polarToWorld } from '../../engine/stadiumLayout';
 import { DEG, sectorSurface } from './geometry';
 import { gateSign, labelSprite, mccSignTexture, muralTexture } from './textures';
 
-/** South KMK Pavilion block (rebuilt 2023 on the former Anna Pavilion site): start deg, end deg, radius. */
+/** Anna Pavilion, the South block behind the KMK Stand (rebuilt 2023): start deg, end deg, radius. */
 const PAVILION_BLOCKS: readonly (readonly [number, number, number])[] = [[143, 195, 126]];
 
 /** The outer wall of each stand and the mural tower. Returns the walls so their windows can glow at night. */
@@ -34,7 +34,7 @@ export function buildFacades(scene: THREE.Scene): THREE.Mesh[] {
   facadeTex.wrapS = THREE.RepeatWrapping;
   facadeTex.repeat.set(8, 1);
   // Exterior stadium drum per stand kept cleanly outside upper seats and below canopy eaves so white PTFE roofs never get buried.
-  const block = { r: 115.5, h: 16.5 };
+  const block = { r: 110, h: 16.5 };
   const shape: Record<string, { r: number; h: number }> = {
     G: block,
     F: block,
@@ -379,7 +379,7 @@ export function buildPavilion(scene: THREE.Scene) {
   tex.wrapS = THREE.RepeatWrapping;
   tex.repeat.set(8, 1);
   tex.anisotropy = 8;
-  // Anna Pavilion front (centre block): entrance sign and door, two yellow banners (abstract, no portraits), tan canopy
+  // Anna Pavilion front (centre block): entrance sign and door, and three yellow banners (no portraits or logos)
   {
     const sc = document.createElement('canvas');
     sc.width = 512;
@@ -391,7 +391,7 @@ export function buildPavilion(scene: THREE.Scene) {
     sg.font = 'bold 40px sans-serif';
     sg.textAlign = 'center';
     sg.textBaseline = 'middle';
-    sg.fillText('KMK PAVILION', 256, 34);
+    sg.fillText('ANNA PAVILION', 256, 34);
     const signTex = new THREE.CanvasTexture(sc);
     signTex.colorSpace = THREE.SRGBColorSpace;
     const bc = document.createElement('canvas');
@@ -418,6 +418,23 @@ export function buildPavilion(scene: THREE.Scene) {
     bg.fillText('CSK', 64, 100);
     const banTex = new THREE.CanvasTexture(bc);
     banTex.colorSpace = THREE.SRGBColorSpace;
+    const mc = document.createElement('canvas');
+    mc.width = 256;
+    mc.height = 288;
+    const mg = mc.getContext('2d')!;
+    mg.fillStyle = '#f2c408';
+    mg.fillRect(0, 0, 256, 288);
+    mg.strokeStyle = '#1d418c';
+    mg.lineWidth = 8;
+    mg.strokeRect(4, 4, 248, 280);
+    mg.fillStyle = '#1d418c';
+    mg.font = 'italic 800 44px sans-serif';
+    mg.textAlign = 'center';
+    mg.fillText('THIS IS', 128, 150);
+    mg.fillText('ANBUDEN', 128, 208);
+    const midTex = new THREE.CanvasTexture(mc);
+    midTex.colorSpace = THREE.SRGBColorSpace;
+    midTex.anisotropy = 8;
     const place = (m: THREE.Mesh, deg: number, r: number, y: number) => {
       const p = polarToWorld(r, deg, y);
       m.position.set(p.x, p.y, p.z);
@@ -432,10 +449,16 @@ export function buildPavilion(scene: THREE.Scene) {
       8.6,
     );
     place(
-      new THREE.Mesh(new THREE.PlaneGeometry(11, 9), new THREE.MeshLambertMaterial({ color: 0x1b2128 })),
+      new THREE.Mesh(new THREE.PlaneGeometry(11, 7), new THREE.MeshLambertMaterial({ color: 0x1b2128 })),
       169,
       129.4,
-      4.5,
+      3.5,
+    );
+    place(
+      new THREE.Mesh(new THREE.PlaneGeometry(11, 13), new THREE.MeshLambertMaterial({ map: midTex })),
+      169,
+      130.0,
+      18,
     );
     for (const d of [-10, 10]) {
       place(
@@ -510,9 +533,9 @@ export function buildSigns(labels: THREE.Group) {
   for (const id of STAND_ORDER) {
     const s = STAND_DEFINITIONS[id];
     const mid = (s.startDeg + s.endDeg) / 2;
-    const p = polarToWorld(131, mid, 22);
+    const p = polarToWorld(116, mid, 0);
     const label = labelSprite(id === 'KMK' ? 'KMK' : id);
-    label.position.set(p.x, 36, p.z);
+    label.position.set(p.x, 50, p.z);
     labels.add(label);
   }
   // entry gates 1-17 (venue data), as numbered signs on the outer wall

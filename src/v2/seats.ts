@@ -53,9 +53,66 @@ export const LOWER_BOXES: { id: string; mediaStartDeg: number; startDeg: number;
   },
 };
 
+/** H's lower tier is two portions on District's map: the lawn on the front rows and seating behind it. */
+const H_LAWN_ROWS = 12;
+
+/**
+ * Smaller portions District's map draws apart from the main tiers. None was on sale when checked, and
+ * their sizes and heights are estimates. `floor: false` means a main tier's floor already carries them.
+ */
+export const EXTRA_PORTIONS: {
+  id: string;
+  standId: 'H' | 'I' | 'G';
+  label: string;
+  startDeg: number;
+  endDeg: number;
+  floor: boolean;
+  spec: TierSpec;
+}[] = (
+  [
+    ['H-lowerrear', 'H', 'H Lower', 318.3, 344, false, 12, 38, 87.7, 0.85, 4.2, 0.2],
+    ['I-lowerda', 'I', 'I Lower Accessible', 288, 312, true, 2, 30, 74.4, 1.2, 1.0, 0.15],
+    ['G-level1', 'G', 'G Level 1', 346, 354, true, 4, 14, 89, 0.9, 5.4, 0.35],
+  ] as const
+).map(
+  ([
+    id,
+    standId,
+    label,
+    startDeg,
+    endDeg,
+    floor,
+    rows,
+    seatsPerRow,
+    startRadiusM,
+    rowDepthM,
+    startHeightM,
+    rowRiseM,
+  ]) => ({
+    id,
+    standId,
+    label,
+    startDeg,
+    endDeg,
+    floor,
+    spec: {
+      tierKind: 'lower',
+      label,
+      rows,
+      seatsPerRow,
+      startRadiusM,
+      rowDepthM,
+      startHeightM,
+      rowRiseM,
+      gates: [],
+      hasRoofOverhang: false,
+    },
+  }),
+);
+
 /** Sections with a seat plan, and whether there is a local photo for them. */
 const NUMBERED: Record<string, { photo: boolean }> = Object.fromEntries(
-  Object.keys(SEAT_PLAN).map((id) => [id, { photo: !['F-upper', 'G-upper', 'H-upper'].includes(id) }]),
+  Object.keys(SEAT_PLAN).map((id) => [id, { photo: !['F-upper', 'G-upper', 'H-upper', 'KMK-lower'].includes(id) }]),
 );
 
 interface PlannedSeat {
@@ -174,7 +231,7 @@ export function buildSections(match: MatchConfig): Section[] {
         const price = match.prices[id] ?? null;
         sections.push({
           id,
-          label: standId === 'KMK' ? 'KMK Terrace' : `${standId} ${TIER_NAME[tier]}`,
+          label: id === 'KMK-upper' ? 'KMK Terrace' : `${standId} ${TIER_NAME[tier]}`,
           standId,
           tier,
           sale: price === null ? 'off' : 'seated',
@@ -211,21 +268,31 @@ export function buildSections(match: MatchConfig): Section[] {
       const lawnPrice = isLawn ? (match.prices[id] ?? null) : null;
       sections.push({
         id,
-        label: isLawn
-          ? 'H Lower Lawn'
-          : standId === 'G' && tier === 'lower'
-            ? 'G Level 1'
-            : `${standId} ${TIER_NAME[tier]}`,
+        label: isLawn ? 'H Lower Lawn' : id === 'MCC-upper' ? 'MCC Terrace' : `${standId} ${TIER_NAME[tier]}`,
         standId,
         tier,
         sale: lawnPrice !== null ? 'free' : 'off',
         price: lawnPrice,
-        rows: spec.rows,
-        seats: spec.rows * spec.seatsPerRow,
-        blocks: standId === 'KMK' && tier === 'lower' ? 10 : 3,
+        rows: isLawn ? H_LAWN_ROWS : spec.rows,
+        seats: (isLawn ? H_LAWN_ROWS : spec.rows) * spec.seatsPerRow,
+        blocks: 3,
         note: lawnPrice !== null ? 'Hospitality lawn, free seating.' : 'Not on sale for this match.',
       });
     }
+  }
+  for (const part of EXTRA_PORTIONS) {
+    sections.push({
+      id: part.id,
+      label: part.label,
+      standId: part.standId,
+      tier: 'lower',
+      sale: 'off',
+      price: null,
+      rows: part.spec.rows,
+      seats: part.spec.rows * part.spec.seatsPerRow,
+      blocks: part.id === 'H-lowerrear' ? 3 : 1,
+      note: 'Sold out on District when last checked.',
+    });
   }
   return sections;
 }
@@ -263,14 +330,17 @@ export function buildStadium(match: MatchConfig = MATCHES[0]): Stadium {
   for (const section of sections) {
     const stand = STAND_DEFINITIONS[section.standId];
     const lowerBox = section.id === LOWER_BOXES.id ? LOWER_BOXES : null;
-    const spec = lowerBox ? lowerBox.spec : stand.tiers[section.tier];
+    const part = EXTRA_PORTIONS.find((p) => p.id === section.id);
+    const spec = part?.spec ?? (lowerBox ? lowerBox.spec : stand.tiers[section.tier]);
     const rows = section.rows;
+    // The lawn covers only the front of H's lower floor, which keeps its full depth
+    const gridRows = section.id === 'H-lower' ? spec.rows : rows;
     const totalDepth = spec.rows * spec.rowDepthM;
     const totalRise = spec.rows * spec.rowRiseM;
-    const depth = totalDepth / rows;
-    const rise = totalRise / rows;
-    const startDeg = lowerBox?.startDeg ?? spec.startDeg ?? stand.startDeg;
-    const endDeg = lowerBox?.endDeg ?? spec.endDeg ?? stand.endDeg;
+    const depth = totalDepth / gridRows;
+    const rise = totalRise / gridRows;
+    const startDeg = part?.startDeg ?? lowerBox?.startDeg ?? spec.startDeg ?? stand.startDeg;
+    const endDeg = part?.endDeg ?? lowerBox?.endDeg ?? spec.endDeg ?? stand.endDeg;
     const { usableStart, usableSpan } = usableSectionArc(section.id, startDeg, endDeg);
 
     geom.set(section.id, {
@@ -278,7 +348,7 @@ export function buildStadium(match: MatchConfig = MATCHES[0]): Stadium {
       depth,
       h0: spec.startHeightM,
       rise,
-      rows,
+      rows: gridRows,
       startDeg,
       endDeg,
     });
@@ -293,7 +363,7 @@ export function buildStadium(match: MatchConfig = MATCHES[0]): Stadium {
       const y = spec.startHeightM + r * rise;
       const eyeY = y + 1.12;
       const cValueMm = computeSeatCValueMm(radiusM, eyeY, spec.rowRiseM, spec.rowDepthM);
-      const isHospitalityLawn = section.standId === 'H' && section.tier === 'lower';
+      const isHospitalityLawn = section.id === 'H-lower';
       const row: V2Seat[] = [];
       const planned = plan
         ? plannedRow(plan, plan.rows[r], usableStart, usableSpan)

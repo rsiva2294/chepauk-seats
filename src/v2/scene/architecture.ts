@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { STAND_DEFINITIONS, STAND_ORDER } from '../../data/chepaukData';
 import { polarToWorld } from '../../engine/stadiumLayout';
-import { LOWER_BOXES, usableSectionArc, type Stadium, type TierGeom } from '../seats';
+import { EXTRA_PORTIONS, LOWER_BOXES, usableSectionArc, type Stadium, type TierGeom } from '../seats';
 import { cylinderArc, DEG, sectorSurface } from './geometry';
 import { SEAT_PLAN, planAisles } from '../seatPlan';
 import { matchBannerTexture } from './textures';
@@ -319,6 +319,19 @@ export function buildStadiumArchitecture(
     side: THREE.DoubleSide,
     depthWrite: false,
   });
+  const windowMat = (color: number, opacity: number) =>
+    new THREE.MeshStandardMaterial({
+      color,
+      transparent: opacity < 1,
+      opacity,
+      roughness: 0.18,
+      metalness: 0.35,
+      side: THREE.DoubleSide,
+    });
+  const suiteWindowMat = windowMat(0x4a6670, 0.88); // G's glazed suites
+  const loungeWindowMat = windowMat(0x2f5a55, 0.92); // behind F's lower boxes
+  const mediaWindowMat = windowMat(0x9fc4b4, 1); // F's Media room front, pale green
+  const mediaShelfMat = new THREE.MeshStandardMaterial({ color: 0xc9dfd0, roughness: 0.6 });
   const trussMat = new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.35, metalness: 0.55 });
   const roofTopMat = new THREE.MeshStandardMaterial({
     color: 0xf4f1ea,
@@ -419,8 +432,8 @@ export function buildStadiumArchitecture(
 
     // Walkway bridges linking neighbouring upper stands across the wind gaps, at hospitality level
     for (const gapDeg of [45, 75, 105, 255, 285]) {
-      const p = polarToWorld(102, gapDeg, 8.9);
-      const w = 102 * 4.6 * DEG;
+      const p = polarToWorld(96.5, gapDeg, 10.5);
+      const w = 96.5 * 4.6 * DEG;
       pushBox(bDark, w, 0.55, 1.6, p.x, p.y, p.z, -gapDeg * DEG);
       pushBox(bFascia, w, 0.12, 1.8, p.x, p.y + 0.34, p.z, -gapDeg * DEG);
     }
@@ -504,6 +517,26 @@ export function buildStadiumArchitecture(
     addPickableSlab(`${id}-box`, gBox, 0.5, 0.5, concreteMat);
     const upperSlab = addPickableSlab(`${id}-upper`, gUpper, 0.5, 0.6, deckMat);
 
+    // The small portions with a floor of their own: I's accessible strip and G Level 1
+    for (const part of EXTRA_PORTIONS.filter((p) => p.floor && p.standId === id)) {
+      const g = stadium.geom.get(part.id)!;
+      const floor = addPickableSlab(part.id, g, 0.6, 0.4, concreteMat);
+      const from = g.startDeg;
+      const to = g.endDeg;
+      // front wall down to whatever is underneath, with a rail along its top
+      const base = id === 'G' ? lowerSlab.yOut : 0;
+      const front = cylinderArc(floor.rIn, floor.yIn - base, (base + floor.yIn) / 2, from, to, 14);
+      bConcrete.push(prep(front));
+      front.dispose();
+      const rail = cylinderArc(floor.rIn, 0.06, floor.yIn + 0.95, from, to, 14);
+      bSilver.push(prep(rail));
+      rail.dispose();
+      for (let k = 0; k <= 10; k++) {
+        const p = polarToWorld(floor.rIn, from + ((to - from) * k) / 10, floor.yIn + 0.48);
+        pushBox(bSilver, 0.06, 0.95, 0.06, p.x, p.y, p.z, 0);
+      }
+    }
+
     // MCC Lawn white picket fence (198.5°–223.5°) instead of concrete bleacher lip wall
     if (id === 'MCC') {
       const la0 = a0 + 0.5;
@@ -562,20 +595,35 @@ export function buildStadiumArchitecture(
       const roofY = (r: number) => eaveY + ((r - rEave) / (rEnd - rEave)) * (endY - eaveY);
       add(bFascia, sectorSurface(g.startDeg, g.endDeg, rEave, eaveY, rEnd, endY, 14));
       add(bFascia, arc(rEave, eaveY - 0.2, eaveY, g.startDeg, g.endDeg));
-      add(bGlass, arc(floor.rOut, floor.yOut, roofY(floor.rOut), g.startDeg, g.endDeg));
+      const pane = (r: number, bottom: number, top: number, from: number, to: number, mat: THREE.Material) => {
+        const mesh = new THREE.Mesh(arc(r, bottom, top, from, to), mat);
+        scene.add(mesh);
+        geos.push(mesh.geometry);
+      };
+      pane(floor.rOut, floor.yOut, roofY(floor.rOut), g.startDeg, g.endDeg, loungeWindowMat);
+      for (let k = 0; k <= 8; k++) {
+        const deg = g.startDeg + ((g.endDeg - g.startDeg) * k) / 8;
+        const p = polarToWorld(floor.rOut - 0.05, deg, (floor.yOut + roofY(floor.rOut)) / 2);
+        pushBox(bFascia, 0.12, roofY(floor.rOut) - floor.yOut, 0.14, p.x, p.y, p.z, -deg * DEG);
+      }
 
       // Media: an enclosed, glazed room that comes right to the front
       const rMedia = floor.rIn + 0.4;
-      const sillY = floor.yIn + 0.8;
-      const headY = 6.6;
-      add(bConcrete, arc(rMedia, floor.yIn, sillY, media, g.startDeg));
-      add(bDark, arc(rMedia, sillY, headY, media, g.startDeg));
+      const headY = 6.9;
+      add(bConcrete, arc(rMedia, floor.yIn, floor.yIn + 0.25, media, g.startDeg));
+      pane(rMedia, floor.yIn + 0.25, headY, media, g.startDeg, mediaWindowMat);
+      for (let k = 1; k <= 3; k++) {
+        const y = floor.yIn + 0.25 + ((headY - floor.yIn - 0.25) * k) / 4;
+        const shelf = new THREE.Mesh(arc(rMedia - 0.07, y, y + 0.12, media + 0.2, g.startDeg - 0.2), mediaShelfMat);
+        scene.add(shelf);
+        geos.push(shelf.geometry);
+      }
       add(bFascia, arc(rMedia - 0.05, headY, headY + 0.2, media, g.startDeg));
       add(bFascia, sectorSurface(media, g.startDeg, rMedia, headY + 0.2, rEnd, endY, 8));
       for (let k = 1; k < 6; k++) {
         const deg = media + ((g.startDeg - media) * k) / 6;
-        const p = polarToWorld(rMedia - 0.06, deg, (sillY + headY) / 2);
-        pushBox(bSilver, 0.08, headY - sillY, 0.08, p.x, p.y, p.z, -deg * DEG);
+        const p = polarToWorld(rMedia - 0.1, deg, (floor.yIn + headY) / 2);
+        pushBox(bSilver, 0.08, headY - floor.yIn, 0.08, p.x, p.y, p.z, -deg * DEG);
       }
 
       // Walls between the Media room and the boxes, low beside the seats and full height behind
@@ -626,6 +674,31 @@ export function buildStadiumArchitecture(
         bConcrete.push(prep(rw));
         rw.dispose();
       }
+    }
+
+    // White end walls where a connected run of lower tiers stops (H-G-F, E-D-C and K-J-I)
+    const runEnd = { H: 'start', F: 'end', E: 'start', C: 'end', I: 'end', K: 'start' }[id as string];
+    if (runEnd) {
+      const deg = runEnd === 'start' ? gLower.startDeg : gLower.endDeg;
+      const steps = 12;
+      const depth = (lowerSlab.rOut - lowerSlab.rIn) / steps;
+      for (let k = 0; k < steps; k++) {
+        const r = lowerSlab.rIn + (k + 0.5) * depth;
+        const h = lowerSlab.yIn + ((lowerSlab.yOut - lowerSlab.yIn) * (k + 0.5)) / steps + 0.7;
+        const p = polarToWorld(r, deg, h / 2);
+        pushBox(bFascia, 0.3, h, depth, p.x, p.y, p.z, -deg * DEG);
+      }
+    }
+
+    // Close the slivers between G's flanks and its neighbours, so H-G-F reads as one run
+    if (id === 'F' || id === 'H') {
+      const [from, to] = id === 'F' ? [13.8, gLower.startDeg + 0.2] : [gLower.endDeg - 0.2, 346.2];
+      const join = sectorSurface(from, to, lowerSlab.rIn, lowerSlab.yIn, lowerSlab.rOut, lowerSlab.yOut, 2);
+      bConcrete.push(prep(join));
+      join.dispose();
+      const lip = cylinderArc(lowerSlab.rIn, lowerSlab.yIn, lowerSlab.yIn / 2, from, to, 4);
+      bConcrete.push(prep(lip));
+      lip.dispose();
     }
 
     // Radial aisle steps + silver tubular handrails (Lower — skip G split & flat MCC lawn)
@@ -728,7 +801,7 @@ export function buildStadiumArchitecture(
             [a0 + 0.2, G_BAY[0]],
             [G_BAY[1], a1 - 0.2],
           ]
-        : [[a0 + 0.2, a1 - 0.2]]) {
+        : [[gLower.startDeg + 0.2, gLower.endDeg - 0.2]]) {
         const cd = sectorSurface(
           dA,
           dB,
@@ -781,14 +854,15 @@ export function buildStadiumArchitecture(
           }
         }
 
-        // Door and ground equipment: (radius, degrees, width, height, depth, colour)
+        // Door, two roller carts, and between G and F the small black screen and the teal doorway
+        // (radius, degrees, width, height, depth, colour)
         for (const [r, deg, w, h, d, color] of [
           [rBack - 0.15, 354.6, 1.9, 2.4, 0.2, 0x2f353f],
-          [93, 356, 1.2, 1, 2, 0x8a3b2a],
-          [92, 358.6, 2, 1.7, 2.8, 0xd4a514],
-          [94, 1.2, 1.6, 0.7, 1.2, 0x8a3b2a],
-          [93, 3.4, 1.6, 0.7, 1.2, 0x6e4636],
-          [91, 5.6, 2.2, 1.3, 2.4, 0xb23b2e],
+          [76, 8.6, 1.7, 0.9, 1.1, 0x8a3b3a],
+          [76, 19.8, 1.7, 0.9, 1.1, 0x8a3b3a],
+          [76.6, 12.6, 4.2, 2.7, 0.3, 0x0e1013],
+          [76.6, 17.2, 3.6, 2.8, 0.5, 0xeef0f2],
+          [76.3, 17.2, 2.4, 2.3, 0.3, 0x2c7a7b],
         ]) {
           const p = polarToWorld(r, deg, h / 2);
           const item = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
@@ -928,9 +1002,12 @@ export function buildStadiumArchitecture(
         const parapet = cylinderArc(rSuite, 0.95, soffitY + 0.5, from, u1 - 0.9, 16);
         bFascia.push(prep(parapet));
         parapet.dispose();
-        const pane = cylinderArc(rSuite, lipY - sillY, (sillY + lipY) / 2, from, u1 - 0.9, 16);
-        bGlass.push(prep(pane));
-        pane.dispose();
+        const pane = new THREE.Mesh(
+          cylinderArc(rSuite, lipY - sillY, (sillY + lipY) / 2, from, u1 - 0.9, 16),
+          suiteWindowMat,
+        );
+        scene.add(pane);
+        geos.push(pane.geometry);
         for (let m = 0; m <= 8; m++) {
           const deg = from + ((u1 - 0.9 - from) * m) / 8;
           const mp = polarToWorld(rSuite - 0.03, deg, (sillY + lipY) / 2);
