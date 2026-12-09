@@ -23,12 +23,14 @@ export function buildFloodlights(scene: THREE.Scene): Floodlights {
     pole.position.set(p.x, t.heightM / 2, p.z);
     pole.castShadow = true;
     scene.add(pole);
-    const head = new THREE.Mesh(
-      new THREE.BoxGeometry(11, 16, 2.2),
-      new THREE.MeshBasicMaterial({ color: 0xfff4cf, map: lampTexture() }),
-    );
-    head.position.set(p.x, t.heightM + 3, p.z);
+    // Lamps are on the field side only (box face 4, +z, which lookAt turns to the target); the rest is plain steel
+    const lamps = new THREE.MeshBasicMaterial({ color: 0xfff4cf, map: lampTexture() });
+    const steel = new THREE.MeshLambertMaterial({ color: 0x3d4551 });
+    const head = new THREE.Mesh(new THREE.BoxGeometry(11, 16, 2.2), [steel, steel, steel, steel, lamps, steel]);
+    // set slightly in front of the pole, so the pole stays behind the lamp face
+    head.position.set(p.x * 0.98, t.heightM + 3, p.z * 0.98);
     head.lookAt(0, t.heightM * 0.4, 0);
+    head.castShadow = true; // so the shadow across the field reads as a tower, not a stray stick
     scene.add(head);
     heads.push(head);
     const glow = new THREE.Sprite(

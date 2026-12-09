@@ -22,6 +22,7 @@ export const REF_VIEWS: Record<string, RefView> = {
   'I-lower': { ...LOWER },
   'J-lower': { ...LOWER },
   'K-lower': { ...LOWER },
+  'KMK-lower': { ...LOWER }, // no District photo; framed like the other lower stands
   'C-upper': { ...UPPER },
   'D-upper': { ...UPPER },
   'E-upper': { ...UPPER },

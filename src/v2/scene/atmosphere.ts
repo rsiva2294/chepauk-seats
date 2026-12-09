@@ -75,5 +75,5 @@ export function applyAtmosphere(t: AtmosphereTargets, sun: SunVectorInfo) {
   t.sunLight.intensity *= 1 + 0.6 * golden;
   t.sunLight.color.lerp(new THREE.Color('#ff9f55'), 0.8 * golden);
   for (const h of t.floodlights.heads)
-    (h.material as THREE.MeshBasicMaterial).color.setHex(night ? 0xfff4cf : 0x6b7280);
+    (h.material as THREE.MeshBasicMaterial[])[4].color.setHex(night ? 0xfff4cf : 0x6b7280);
 }

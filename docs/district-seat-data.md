@@ -23,8 +23,9 @@ Source: District (district.in) seat maps for "Big Bash League | Opening 2026 | M
 | J Upper | 2,000 | 27 (A to AA) | 59 | 1,910 |
 | K Upper | 2,000 | 27 (A to AA) | 59 | 1,909 |
 | KMK Terrace | 3,500 | 20 (AB to R) | 29 | 2,612 |
+| KMK Lower | 12,500 | 9 (A to I) | 126 | 1,102 |
 
-Total: 31,485 seats across 17 seated sections. MCC and KMK (Lower) appear on the map greyed out, which its key labels "Sold out". H Lower is only sold as the Lawn.
+Total: 32,587 seats across 18 seated sections. MCC appears on the map greyed out, which its key labels "Sold out". KMK (Lower) was greyed out on 7 December and on sale on 9 December; its chart was counted from screenshots on 9 December: ten blocks, of which the two end blocks are 7 seats wide (rows A to G) and rows H and I of the second block have 12 seats. Its seat numbering has not been checked on District. H Lower is only sold as the Lawn.
 
 ## How District labels seats
 

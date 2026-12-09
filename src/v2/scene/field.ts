@@ -149,8 +149,8 @@ export function buildField(scene: THREE.Scene): Field {
     const scrH = isNorth ? 7 : 4.4;
     const recW = isNorth ? 17.4 : 19.6;
     const recH = isNorth ? 7.4 : 4.6;
-    const zScr = isNorth ? -99.9 : 77.6;
-    const zRec = isNorth ? -100.4 : 78.1;
+    const zScr = isNorth ? -94.9 : 77.6;
+    const zRec = isNorth ? -95.4 : 78.1;
     const screen = new THREE.Mesh(
       new THREE.BoxGeometry(scrW, scrH, 0.5),
       isNorth

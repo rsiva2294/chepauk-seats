@@ -56,6 +56,7 @@ export const bbl2026Opener: MatchConfig = {
       'J-upper': districtSeats('6ab6c3a777f22d5d5643e1f9'),
       'K-upper': districtSeats('6ab6c4e030b29b6578112ebb'),
       'KMK-upper': districtSeats('6aba75785c516883b18fcb4f'),
+      'KMK-lower': districtSeats('6ab6c7fbcf6287ca293959ee'),
       'H-lower': districtArea('6abd253932282416e596f96e'),
       'F-lowerbox-1': districtArea('6abd0a21c55b1c4a6805ece7'),
       'F-box-1': districtArea('6abd1f84476e617d8da97b34'),
@@ -89,6 +90,7 @@ export const bbl2026Opener: MatchConfig = {
     'H-upper': 1500,
     'G-upper': 1500,
     'KMK-upper': 3500,
+    'KMK-lower': 12500,
     'H-lower': 15000, // hospitality lawn, free seating
   },
   // E Box 3 (₹6,000) had sold out by 7 December, as had F Lower Box 2.

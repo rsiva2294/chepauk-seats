@@ -122,8 +122,11 @@ export function evaluateSeatSunExposure(
   }
 
   if (!shaded && seat.tierKind === 'lower' && sun.dirY > 0.05) {
-    // Upper tier deck starts around r = 99 m, y = 12 m
-    const upperDeckY = 12;
+    // The box level's soffit overhangs the back of the lower tier, from its nose to the end of the upper deck
+    const { box, upper } = stand.tiers;
+    const upperDeckY = box.startHeightM - 0.55;
+    const nose = box.startRadiusM - 1.6;
+    const back = upper.startRadiusM + upper.rows * upper.rowDepthM;
     if (upperDeckY > seat.eyeY) {
       const tDeck = (upperDeckY - seat.eyeY) / sun.dirY;
       const hx = seat.x + sun.dirX * tDeck;
@@ -131,8 +134,8 @@ export function evaluateSeatSunExposure(
       const hr = Math.hypot(hx, hz);
       const haz = (((Math.atan2(hx, -hz) * RAD2DEG) % 360) + 360) % 360;
       if (
-        hr >= 96 &&
-        hr <= 118 &&
+        hr >= nose &&
+        hr <= back &&
         isAngleWithinSector(haz, stand.tiers.upper.startDeg ?? stand.startDeg, stand.tiers.upper.endDeg ?? stand.endDeg)
       ) {
         shaded = true;
@@ -140,10 +143,10 @@ export function evaluateSeatSunExposure(
     }
   }
 
-  // Test 3: Ray leaves bowl toward sun; check if opposite stadium stand wall (r~112, y~39) blocks low sun
+  // Test 3: Ray leaves bowl toward sun; check if opposite stadium stand wall (r~106, y~39) blocks low sun
   if (!shaded && sun.dirY > 0.02) {
-    // Solve intersection with cylinder r = 112 m
-    const rWall = 112;
+    // Solve intersection with cylinder r = 106.5 m
+    const rWall = 106.5;
     const a = sun.dirX * sun.dirX + sun.dirZ * sun.dirZ;
     if (a > 0.001) {
       const b = 2 * (seat.x * sun.dirX + seat.z * sun.dirZ);
