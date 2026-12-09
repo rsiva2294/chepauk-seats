@@ -236,12 +236,6 @@ export function buildStadiumArchitecture(
     metalness: 0.05,
     side: THREE.DoubleSide,
   });
-  const loungeAwningMat = new THREE.MeshStandardMaterial({
-    color: 0xeab308,
-    roughness: 0.58,
-    metalness: 0.04,
-    side: THREE.DoubleSide,
-  });
 
   // Configurable per-match fascia banner materials (rendered on KMK, MCC & C–K hospitality noses)
   const banners = stadium.match.banners;
@@ -259,9 +253,7 @@ export function buildStadiumArchitecture(
   // Buckets for static merging across all 11 stands
   const geos: THREE.BufferGeometry[] = [];
   const bConcrete: THREE.BufferGeometry[] = [];
-  const bLawn: THREE.BufferGeometry[] = [];
   const bWhiteFence: THREE.BufferGeometry[] = [];
-  const bLounge: THREE.BufferGeometry[] = [];
   const bDeck: THREE.BufferGeometry[] = [];
   const bSteps: THREE.BufferGeometry[] = [];
   const bSoffit: THREE.BufferGeometry[] = [];
@@ -284,35 +276,32 @@ export function buildStadiumArchitecture(
     bConcrete.push(prep(cb));
     cb.dispose();
 
-    // Perimeter steel picket fence around C–G and I–K stands; H Lower Lawn uses a low club rail, South pavilion apron (KMK & MCC, 142°–224°) is open
-    for (const [fenceFrom, fenceTo] of [
-      [-136, -44],
-      [-16, 142],
-    ]) {
-      const pickets = Math.round((760 * (fenceTo - fenceFrom)) / 360);
-      for (let i = 0; i <= pickets; i++) {
-        const deg = fenceFrom + ((fenceTo - fenceFrom) * i) / pickets;
-        const p = polarToWorld(73.42, deg, 0.82);
-        pushBox(bDark, 0.032, 1.56, 0.032, p.x, p.y, p.z, -deg * DEG);
-      }
-      for (const ry of [0.78, 1.55]) {
-        const rl = cylinderArc(73.42, 0.035, ry, fenceFrom, fenceTo, Math.max(16, Math.round(fenceTo - fenceFrom)));
-        bDark.push(prep(rl));
-        rl.dispose();
-      }
+    // Perimeter steel picket fence around C–H and I–K stands; South pavilion apron (KMK & MCC, 142°–224°) is open
+    const fenceFrom = -136;
+    const fenceTo = 142;
+    const pickets = Math.round((760 * (fenceTo - fenceFrom)) / 360);
+    for (let i = 0; i <= pickets; i++) {
+      const deg = fenceFrom + ((fenceTo - fenceFrom) * i) / pickets;
+      const p = polarToWorld(73.42, deg, 0.82);
+      pushBox(bDark, 0.032, 1.56, 0.032, p.x, p.y, p.z, -deg * DEG);
+    }
+    for (const ry of [0.78, 1.55]) {
+      const rl = cylinderArc(73.42, 0.035, ry, fenceFrom, fenceTo, 96);
+      bDark.push(prep(rl));
+      rl.dispose();
     }
 
-    // Home & Away player dugouts on the South apron flanking the KMK sightscreen (matches BBL / drone views)
-    for (const dugDeg of [169.5, 190.5]) {
-      const base = polarToWorld(76.2, dugDeg, 0.25);
+    // Home & Away player dugouts on the South apron flanking the KMK sightscreen (matches BBL / KMK footage)
+    for (const dugDeg of [170, 190]) {
+      const base = polarToWorld(75.3, dugDeg, 0.25);
       pushBox(bConcrete, 7.2, 0.4, 2.5, base.x, base.y, base.z, -dugDeg * DEG);
-      const bench = polarToWorld(76.4, dugDeg, 0.72);
+      const bench = polarToWorld(75.5, dugDeg, 0.72);
       pushBox(bDark, 6.2, 0.55, 0.7, bench.x, bench.y, bench.z, -dugDeg * DEG);
       for (const endOff of [-3.3, 3.3]) {
-        const ep = polarToWorld(76.2, dugDeg + endOff * 0.76, 1.3);
+        const ep = polarToWorld(75.3, dugDeg + endOff * 0.76, 1.3);
         pushBox(bDark, 0.08, 1.9, 2.2, ep.x, ep.y, ep.z, -dugDeg * DEG);
       }
-      const roof = polarToWorld(76.1, dugDeg, 2.25);
+      const roof = polarToWorld(75.2, dugDeg, 2.25);
       pushBox(bGlass, 6.8, 0.12, 2.4, roof.x, roof.y, roof.z, -dugDeg * DEG);
     }
   }
@@ -325,7 +314,7 @@ export function buildStadiumArchitecture(
     const span = a1 - a0;
 
     const addPickableSlab = (sectionId: string, g: TierGeom, padIn: number, padOut: number, mat: THREE.Material) => {
-      const [from, to] = [g.startDeg, g.endDeg];
+      const [from, to] = sectionId === LOWER_BOXES.id ? [g.startDeg, g.endDeg] : [a0, a1];
       const rIn = g.r0 - padIn;
       const rOut = g.r0 + g.rows * g.depth + padOut;
       const yAt = (r: number) => g.h0 + ((r - g.r0) / g.depth) * g.rise - 0.03;
@@ -345,13 +334,7 @@ export function buildStadiumArchitecture(
     const gBox = stadium.geom.get(`${id}-box`)!;
     const gUpper = stadium.geom.get(`${id}-upper`)!;
 
-    const lowerSlab = addPickableSlab(
-      `${id}-lower`,
-      gLower,
-      0.55,
-      0.6,
-      id === 'MCC' || id === 'H' ? mccLawnMat : deckMat,
-    );
+    const lowerSlab = addPickableSlab(`${id}-lower`, gLower, 0.55, 0.6, id === 'MCC' ? mccLawnMat : deckMat);
     addPickableSlab(`${id}-box`, gBox, 0.5, 0.5, concreteMat);
     const upperSlab = addPickableSlab(`${id}-upper`, gUpper, 0.5, 0.6, deckMat);
 
@@ -378,83 +361,6 @@ export function buildStadiumArchitecture(
           pushBox(bWhiteFence, 0.04, 1.05, 0.07, p.x, p.y, p.z, -sideDeg * DEG);
         }
       }
-    }
-
-    // H Lower Hospitality Lawn + patio tables + bright-yellow H Hospitality Lounge I & II awnings
-    if (id === 'H') {
-      const ha0 = a0 + 0.5;
-      const ha1 = a1 - 0.5;
-      const hSpan = ha1 - ha0;
-      const rFence = lowerSlab.rIn - 0.35;
-      const rLoungeFront = lowerSlab.rOut + 0.1;
-      const rLoungeBack = gBox.r0 + 2.8;
-
-      // Low perimeter rail & patio apron behind the turf
-      const fencePosts = 22;
-      for (let i = 0; i <= fencePosts; i++) {
-        const deg = ha0 + (hSpan * i) / fencePosts;
-        const p = polarToWorld(rFence, deg, 0.48);
-        pushBox(bWhiteFence, 0.06, 0.92, 0.04, p.x, p.y, p.z, -deg * DEG);
-      }
-      for (const ry of [0.28, 0.86]) {
-        const rail = cylinderArc(rFence, 0.045, ry, ha0, ha1, 18);
-        bWhiteFence.push(prep(rail));
-        rail.dispose();
-      }
-      const patio = sectorSurface(ha0, ha1, rLoungeFront - 0.2, 0.25, rLoungeBack + 0.6, 0.25, 18);
-      bDeck.push(prep(patio));
-      patio.dispose();
-
-      // Outdoor dining patio tables arranged across the green lawn (matches drone footage)
-      for (const rTab of [78.4, 82.6]) {
-        for (let t = 0; t < 5; t++) {
-          const tDeg = ha0 + 2.5 + ((hSpan - 5) * t) / 4;
-          const tp = polarToWorld(rTab, tDeg, 0.92);
-          pushBox(bDark, 1.15, 0.08, 1.15, tp.x, tp.y, tp.z, -tDeg * DEG);
-          const leg = polarToWorld(rTab, tDeg, 0.55);
-          pushBox(bDark, 0.22, 0.72, 0.22, leg.x, leg.y, leg.z, -tDeg * DEG);
-        }
-      }
-
-      // H Hospitality Lounge I & II cantilevered yellow awnings & glazed lounge rear wall
-      const awning = sectorSurface(ha0 + 0.6, ha1 - 0.6, rLoungeFront, 3.85, rLoungeBack - 0.6, 5.75, 20);
-      bLounge.push(prep(awning));
-      awning.dispose();
-      const awningFascia = cylinderArc(rLoungeFront, 0.38, 3.66, ha0 + 0.6, ha1 - 0.6, 20);
-      bLounge.push(prep(awningFascia));
-      awningFascia.dispose();
-
-      const loungeGlass = cylinderArc(rLoungeBack - 0.6, 4.2, 2.35, ha0 + 0.6, ha1 - 0.6, 18);
-      bGlass.push(prep(loungeGlass));
-      loungeGlass.dispose();
-      for (let p = 0; p <= 8; p++) {
-        const pDeg = ha0 + 0.8 + ((hSpan - 1.6) * p) / 8;
-        const postP = polarToWorld(rLoungeFront + 0.25, pDeg, 2.05);
-        pushBox(bDark, 0.14, 3.6, 0.14, postP.x, postP.y, postP.z, -pDeg * DEG);
-      }
-    }
-
-    // KMK front green verge + open VIP concrete forecourt behind South sightscreen (172°–196°)
-    if (id === 'KMK') {
-      const verge = sectorSurface(a0 + 0.5, a1 - 0.5, 74.2, 0.08, 77.6, 0.08, 28);
-      bLawn.push(prep(verge));
-      verge.dispose();
-      const eastApron = sectorSurface(a0 + 0.4, gLower.endDeg, 77.6, 0.14, lowerSlab.rIn + 0.1, 0.14, 16);
-      bDeck.push(prep(eastApron));
-      eastApron.dispose();
-      const pavilionForecourt = sectorSurface(gLower.endDeg, a1 - 0.4, 77.6, 0.14, gBox.r0 + 3.8, 0.14, 18);
-      bDeck.push(prep(pavilionForecourt));
-      pavilionForecourt.dispose();
-      const kmkLowWall = cylinderArc(gBox.r0 + 3.2, gBox.h0 - 0.6, (gBox.h0 - 0.3) / 2, gLower.endDeg, a1 - 0.4, 16);
-      bDark.push(prep(kmkLowWall));
-      kmkLowWall.dispose();
-    }
-
-    // G North Sightscreen flat pale-concrete apron (346°–374°) cleanly filling ahead of the G Level 1 deck
-    if (id === 'G') {
-      const gPlaza = sectorSurface(a0 + 0.3, a1 - 0.3, 75.5, 0.2, lowerSlab.rIn + 0.15, 0.2, 20);
-      bDeck.push(prep(gPlaza));
-      gPlaza.dispose();
     }
 
     // F Stand: lower hospitality boxes and the Media room, built on the back of the lower tier
@@ -520,28 +426,33 @@ export function buildStadiumArchitecture(
       }
     }
 
-    // Lower front lip wall (skipped on flat G plaza, H Lawn, and MCC Lawn; framed to KMK-lower arc on KMK)
-    if (id !== 'G' && id !== 'MCC' && id !== 'H') {
-      const fwStart = id === 'KMK' ? gLower.startDeg : a0;
-      const fwEnd = id === 'KMK' ? gLower.endDeg : a1;
+    // Lower front lip wall (split around G sightscreen gap; skipped on MCC flat lawn)
+    if (id === 'G') {
+      for (const [sA, sB] of [
+        [a0, 353.5],
+        [366.5, a1],
+      ]) {
+        const fw = cylinderArc(lowerSlab.rIn, Math.max(0.6, lowerSlab.yIn + 0.1), lowerSlab.yIn / 2, sA, sB, 10);
+        bConcrete.push(prep(fw));
+        fw.dispose();
+      }
+    } else if (id !== 'MCC') {
       const fw = cylinderArc(
         lowerSlab.rIn,
         Math.max(0.6, lowerSlab.yIn + 0.1),
         lowerSlab.yIn / 2,
-        fwStart,
-        fwEnd,
-        Math.max(16, Math.round(fwEnd - fwStart)),
+        a0,
+        a1,
+        Math.max(16, Math.round(span)),
       );
       bConcrete.push(prep(fw));
       fw.dispose();
     }
 
-    // Radial aisle steps + silver tubular handrails (Lower — skip flat G plaza, H Lawn & MCC Lawn)
+    // Radial aisle steps + silver tubular handrails (Lower — skip G split & flat MCC lawn)
     const lowerSec = stadium.sectionById.get(`${id}-lower`)!;
-    if (id !== 'G' && id !== 'MCC' && id !== 'H') {
-      const aisleStart = id === 'KMK' ? gLower.startDeg : a0;
-      const aisleEnd = id === 'KMK' ? gLower.endDeg : a1;
-      for (const deg of aisleAnglesDeg(aisleStart, aisleEnd, lowerSec.id, lowerSec.blocks)) {
+    if (id !== 'G' && id !== 'MCC') {
+      for (const deg of aisleAnglesDeg(a0, a1, lowerSec.id, lowerSec.blocks)) {
         const aisle = sectorSurface(
           deg - 0.36,
           deg + 0.36,
@@ -625,38 +536,45 @@ export function buildStadiumArchitecture(
     const rLip = enclosed ? gBox.r0 + 0.5 : rGlass - 0.35;
     const lipY = Math.min(boxTopY - 0.15, sightLimit(rLip) - 0.1);
 
-    // Close open concourse deck behind short lower bowls (e.g. G sightscreen plaza, H lounge, KMK/MCC setbacks)
+    // Close open concourse deck behind short lower bowls (e.g. G 8-row sightscreen plaza, KMK/MCC setbacks)
     if (lowerSlab.rOut < rBack + 0.2) {
-      const cdStart = id === 'KMK' ? gLower.startDeg : a0 + 0.2;
-      const cdEnd = id === 'KMK' ? gLower.endDeg : a1 - 0.2;
-      const cdSegs = Math.max(16, Math.round(cdEnd - cdStart));
       const cd = sectorSurface(
-        cdStart,
-        cdEnd,
+        a0 + 0.2,
+        a1 - 0.2,
         lowerSlab.rOut - 0.1,
         lowerSlab.yOut,
         rBack + 0.6,
         lowerSlab.yOut,
-        cdSegs,
+        Math.max(16, Math.round(span)),
       );
       bDeck.push(prep(cd));
       cd.dispose();
 
       const plazaH = soffitY - lowerSlab.yOut + 0.3;
-      const cw = cylinderArc(rBack, plazaH, (lowerSlab.yOut + soffitY) / 2, cdStart, cdEnd, cdSegs);
+      const cw = cylinderArc(
+        rBack,
+        plazaH,
+        (lowerSlab.yOut + soffitY) / 2,
+        a0 + 0.3,
+        a1 - 0.3,
+        Math.max(16, Math.round(span)),
+      );
       // G Stand's recessed sightscreen wall is painted matte charcoal-black (matches TNCA drone footage)
       (id === 'G' ? bDark : bConcrete).push(prep(cw));
       cw.dispose();
 
-      // End cheek wall closing KMK Lower's East VIP tier where it meets the open pavilion forecourt (172°)
-      if (id === 'KMK') {
-        const steps = 6;
-        const stepD = (lowerSlab.rOut - lowerSlab.rIn) / steps;
+      if (id === 'G') {
+        // Wing walls beside the sightscreen, stepped down towards the field to stay under the upper deck's view
+        const steps = 8;
+        const stepD = (rBack - lowerSlab.rOut + 0.6) / steps;
         for (let k = 0; k < steps; k++) {
-          const rStep = lowerSlab.rIn + (k + 0.5) * stepD;
-          const topY = lowerSlab.yIn + ((k + 0.5) / steps) * (lowerSlab.yOut - lowerSlab.yIn);
-          const wp = polarToWorld(rStep, gLower.endDeg, topY / 2);
-          pushBox(bConcrete, 0.45, topY, stepD, wp.x, wp.y, wp.z, -gLower.endDeg * DEG);
+          const rStart = lowerSlab.rOut - 0.3 + k * stepD;
+          const top = Math.min(soffitY + 0.15, sightLimit(rStart) - 0.1);
+          const h = top - lowerSlab.yOut;
+          for (const edgeDeg of [a0 + 0.45, a1 - 0.45]) {
+            const wp = polarToWorld(rStart + stepD / 2, edgeDeg, lowerSlab.yOut + h / 2);
+            pushBox(bConcrete, 0.85, h, stepD, wp.x, wp.y, wp.z, -edgeDeg * DEG);
+          }
         }
       }
     }
@@ -816,22 +734,25 @@ export function buildStadiumArchitecture(
         balRail.dispose();
       }
 
-      // Configurable per-match banners on KMK (middle balcony + East VIP podium + West pavilion mezzanine)
+      // Configurable per-match banners on KMK (middle balcony + lower podium)
       if (kmkBannerMat && lowerBannerMat) {
         const midBan = new THREE.Mesh(
           cylinderArc(rGlass - 0.64, 0.92, midY - 0.06, a0 + 0.5, a1 - 0.5, Math.max(20, Math.round(span))),
           kmkBannerMat,
         );
         const lowBan = new THREE.Mesh(
-          cylinderArc(lowerSlab.rIn - 0.05, 0.82, lowerSlab.yIn - 0.44, gLower.startDeg + 0.5, gLower.endDeg - 0.5, 16),
+          cylinderArc(
+            lowerSlab.rIn - 0.05,
+            0.82,
+            lowerSlab.yIn - 0.44,
+            a0 + 0.5,
+            a1 - 0.5,
+            Math.max(20, Math.round(span)),
+          ),
           lowerBannerMat,
         );
-        const forecourtBan = new THREE.Mesh(
-          cylinderArc(gBox.r0 + 3.15, 0.9, 5.2, gLower.endDeg + 0.5, a1 - 0.5, 16),
-          lowerBannerMat,
-        );
-        scene.add(midBan, lowBan, forecourtBan);
-        geos.push(midBan.geometry, lowBan.geometry, forecourtBan.geometry);
+        scene.add(midBan, lowBan);
+        geos.push(midBan.geometry, lowBan.geometry);
       }
     } else {
       // MCC single Level 3 hospitality balcony (MCC Box 1–8) with 7 box dividers, glass balustrade & skybridge banner
@@ -1016,9 +937,7 @@ export function buildStadiumArchitecture(
   };
 
   geos.push(addMerged(scene, bConcrete, concreteMat, true, true));
-  geos.push(addMerged(scene, bLawn, mccLawnMat, false, true));
   geos.push(addMerged(scene, bWhiteFence, whiteFenceMat, true, true));
-  geos.push(addMerged(scene, bLounge, loungeAwningMat, true, true));
   geos.push(addMerged(scene, bDeck, deckMat, false, true));
   geos.push(addMerged(scene, bSteps, stepMat, false, true));
   geos.push(addMerged(scene, bSoffit, soffitWarmMat, true, true));
@@ -1046,7 +965,6 @@ export function buildStadiumArchitecture(
       trussMat.color.setHex(night ? 0x8a92a0 : 0xe8edf2);
       roofTopMat.color.setHex(night ? 0xb4bcc6 : 0xf4f1ea);
       roofUnderMat.color.setHex(night ? 0x8e8677 : 0xe6decb);
-      loungeAwningMat.color.setHex(night ? 0xb58905 : 0xeab308);
       glassMat.envMapIntensity = night ? 0.35 : 1.75;
     },
     dispose() {
@@ -1066,7 +984,6 @@ export function buildStadiumArchitecture(
         cableMat,
         mccLawnMat,
         whiteFenceMat,
-        loungeAwningMat,
         ...bannerMaterials,
       ].forEach((m) => m.dispose());
       bannerMaterials.forEach((m) => m.map?.dispose());

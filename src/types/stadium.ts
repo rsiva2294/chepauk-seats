@@ -23,9 +23,6 @@ export interface TierSpec {
   hasRoofOverhang: boolean;
   /** Optional split wedges inside the stand (e.g., G Level 1 flanking the sightscreen) */
   splitSightscreenGapDeg?: number;
-  /** Optional arc override when a tier covers only part of the stand (e.g., KMK Lower VIP wing) */
-  startDeg?: number;
-  endDeg?: number;
   /** Number of hospitality boxes if tierKind === 'box' */
   boxCount?: number;
   boxLabelPrefix?: string;

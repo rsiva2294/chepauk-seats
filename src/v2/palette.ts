@@ -31,15 +31,15 @@ const STAND_CHAIR: Record<string, Rgb> = {
 
 // KMK's lower tier is a brighter cobalt than its navy upper tier (inauguration/BBL footage);
 // North upper tiers (F/G/H) read as lighter teal-slate blue than their dark navy lower bowls;
-// MCC-lower and H-lower are club/hospitality lawn patio zones rather than bleacher seats.
+// MCC-lower is the club lawn patio seating in front of the heritage veranda.
 const KMK_LOWER: Rgb = [0.13, 0.26, 0.64];
 const NORTH_UPPER: Rgb = [0.16, 0.34, 0.44];
-const LAWN_PATIO: Rgb = [0.68, 0.63, 0.52];
+const MCC_LAWN: Rgb = [0.68, 0.63, 0.52];
 
 export function chairColor(sectionId: string, seatIndex: number): Rgb {
   let base: Rgb;
   if (sectionId === 'KMK-lower') base = KMK_LOWER;
-  else if (sectionId === 'MCC-lower' || sectionId === 'H-lower') base = LAWN_PATIO;
+  else if (sectionId === 'MCC-lower') base = MCC_LAWN;
   else if (sectionId === 'G-upper' || sectionId === 'H-upper' || sectionId === 'F-upper') base = NORTH_UPPER;
   else base = STAND_CHAIR[sectionId.split('-')[0]] ?? CSK_YELLOW;
   const shade = 0.88 + (((seatIndex * 2654435761) >>> 0) % 13) / 100;

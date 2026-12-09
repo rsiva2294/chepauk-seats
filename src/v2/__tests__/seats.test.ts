@@ -115,19 +115,6 @@ describe('v2 stadium built from District section data', () => {
     expect(stadium.sectionById.get('C-lower')!.price).toBe(1500);
     expect(stadium.sectionById.get('KMK-upper')!.price).toBe(3500);
   });
-
-  it('models non-bleacher lower zones cleanly (H Lawn, G Sightscreen Plaza, KMK Forecourt)', () => {
-    const hLower = stadium.seats.filter((s) => s.sectionId === 'H-lower');
-    expect(hLower.length).toBe(80);
-    expect(hLower.every((s) => s.isHospitalityLawn && s.y <= 0.4)).toBe(true);
-
-    const gLower = stadium.seats.filter((s) => s.sectionId === 'G-lower');
-    expect(gLower.every((s) => s.radiusM >= 89.5 && s.y <= 0.5)).toBe(true);
-
-    const kmkLower = stadium.seats.filter((s) => s.sectionId === 'KMK-lower');
-    expect(kmkLower.length).toBe(392);
-    expect(kmkLower.every((s) => s.angleDeg >= 143 && s.angleDeg <= 172)).toBe(true);
-  });
 });
 
 describe('matches are configuration, not code', () => {
