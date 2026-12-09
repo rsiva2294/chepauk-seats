@@ -40,6 +40,8 @@ export function chairColor(sectionId: string, seatIndex: number): Rgb {
   let base: Rgb;
   if (sectionId === 'KMK-lower') base = KMK_LOWER;
   else if (sectionId === 'MCC-lower') base = MCC_LAWN;
+  else if (sectionId === 'G-box' || sectionId === 'KMK-box')
+    base = [0.5, 0.52, 0.54]; // grey hospitality chairs (TNCA drone footage)
   else if (sectionId === 'G-upper' || sectionId === 'H-upper' || sectionId === 'F-upper') base = NORTH_UPPER;
   else base = STAND_CHAIR[sectionId.split('-')[0]] ?? CSK_YELLOW;
   const shade = 0.88 + (((seatIndex * 2654435761) >>> 0) % 13) / 100;

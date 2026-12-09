@@ -104,7 +104,11 @@ export function evaluateSeatSunExposure(
       if (
         hitRadius >= canopyStand.roofInnerRadiusM &&
         hitRadius <= canopyStand.roofOuterRadiusM + 3 &&
-        isAngleWithinSector(hitAz, canopyStand.startDeg, canopyStand.endDeg)
+        isAngleWithinSector(
+          hitAz,
+          canopyStand.tiers.upper.startDeg ?? canopyStand.startDeg,
+          canopyStand.tiers.upper.endDeg ?? canopyStand.endDeg,
+        )
       ) {
         shaded = true;
         break;
@@ -118,15 +122,19 @@ export function evaluateSeatSunExposure(
   }
 
   if (!shaded && seat.tierKind === 'lower' && sun.dirY > 0.05) {
-    // Upper tier deck starts around r = 99 m, y = 21.5 m
-    const upperDeckY = 21.5;
+    // Upper tier deck starts around r = 99 m, y = 12 m
+    const upperDeckY = 12;
     if (upperDeckY > seat.eyeY) {
       const tDeck = (upperDeckY - seat.eyeY) / sun.dirY;
       const hx = seat.x + sun.dirX * tDeck;
       const hz = seat.z + sun.dirZ * tDeck;
       const hr = Math.hypot(hx, hz);
       const haz = (((Math.atan2(hx, -hz) * RAD2DEG) % 360) + 360) % 360;
-      if (hr >= 96 && hr <= 118 && isAngleWithinSector(haz, stand.startDeg, stand.endDeg)) {
+      if (
+        hr >= 96 &&
+        hr <= 118 &&
+        isAngleWithinSector(haz, stand.tiers.upper.startDeg ?? stand.startDeg, stand.tiers.upper.endDeg ?? stand.endDeg)
+      ) {
         shaded = true;
       }
     }

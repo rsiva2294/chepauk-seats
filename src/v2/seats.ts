@@ -45,8 +45,8 @@ export const LOWER_BOXES: { id: string; mediaStartDeg: number; startDeg: number;
     seatsPerRow: 24,
     startRadiusM: 89.5,
     rowDepthM: 0.95,
-    startHeightM: 11.2,
-    rowRiseM: 0.65,
+    startHeightM: 4.6,
+    rowRiseM: 0.35,
     gates: ['8'],
     hasRoofOverhang: true,
     boxCount: 2,
@@ -222,12 +222,34 @@ export function buildSections(match: MatchConfig): Section[] {
         price: lawnPrice,
         rows: spec.rows,
         seats: spec.rows * spec.seatsPerRow,
-        blocks: 3,
+        blocks: standId === 'KMK' && tier === 'lower' ? 10 : 3,
         note: lawnPrice !== null ? 'Hospitality lawn, free seating.' : 'Not on sale for this match.',
       });
     }
   }
   return sections;
+}
+
+export function usableSectionArc(
+  sectionId: string,
+  startDeg: number,
+  endDeg: number,
+): { usableStart: number; usableEnd: number; usableSpan: number } {
+  if (sectionId === LOWER_BOXES.id) {
+    return { usableStart: startDeg + 0.5, usableEnd: endDeg - 0.5, usableSpan: endDeg - startDeg - 1.0 };
+  }
+  const [standId, tier] = sectionId.split('-');
+  if (tier === 'lower' && ['F', 'E', 'D', 'C', 'K', 'J', 'I'].includes(standId)) {
+    const startInset = ['E', 'D', 'C', 'J', 'I'].includes(standId) ? 0.15 : 0.65;
+    const endInset = ['F', 'E', 'D', 'K', 'J'].includes(standId) ? 0.15 : 0.65;
+    const usableStart = startDeg + startInset;
+    const usableEnd = endDeg - endInset;
+    return { usableStart, usableEnd, usableSpan: usableEnd - usableStart };
+  }
+  const inset = 1.1;
+  const usableStart = startDeg + inset;
+  const usableEnd = endDeg - inset;
+  return { usableStart, usableEnd, usableSpan: usableEnd - usableStart };
 }
 
 export function buildStadium(match: MatchConfig = MATCHES[0]): Stadium {
@@ -247,11 +269,9 @@ export function buildStadium(match: MatchConfig = MATCHES[0]): Stadium {
     const totalRise = spec.rows * spec.rowRiseM;
     const depth = totalDepth / rows;
     const rise = totalRise / rows;
-    const { startDeg, endDeg } = lowerBox ?? stand;
-    const inset = lowerBox ? 0.5 : 1.2;
-    const usableStart = startDeg + inset;
-    const usableEnd = endDeg - inset;
-    const usableSpan = usableEnd - usableStart;
+    const startDeg = lowerBox?.startDeg ?? spec.startDeg ?? stand.startDeg;
+    const endDeg = lowerBox?.endDeg ?? spec.endDeg ?? stand.endDeg;
+    const { usableStart, usableSpan } = usableSectionArc(section.id, startDeg, endDeg);
 
     geom.set(section.id, {
       r0: spec.startRadiusM,

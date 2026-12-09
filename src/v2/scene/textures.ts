@@ -180,10 +180,10 @@ export function mccSignTexture(): THREE.CanvasTexture {
   g.fillStyle = '#f2efe8';
   g.fillRect(0, 0, 1024, 80);
   g.fillStyle = '#1e242b';
-  g.font = 'bold 42px Georgia, serif';
+  g.font = 'bold 48px Georgia, serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('MADRAS CRICKET CLUB', 512, 42);
+  g.fillText('MADRAS CRICKET CLUB  Estd. 1846', 512, 42);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;

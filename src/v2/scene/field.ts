@@ -145,21 +145,23 @@ export function buildField(scene: THREE.Scene): Field {
   for (const sign of [-1, 1]) {
     // North (G) fits strictly inside ±8.7m of the 18.8m split; South (KMK) sits recessed against the raised podium wall below Row A.
     const isNorth = sign === -1;
-    const scrW = isNorth ? 15.6 : 13.5;
-    const scrH = isNorth ? 6.0 : 3.2;
-    const recW = isNorth ? 17.4 : 14.5;
-    const recH = isNorth ? 6.6 : 3.5;
-    const zScr = isNorth ? -76.4 : 77.6;
-    const zRec = isNorth ? -76.9 : 78.1;
+    const scrW = isNorth ? 16 : 19;
+    const scrH = isNorth ? 7 : 4.4;
+    const recW = isNorth ? 17.4 : 19.6;
+    const recH = isNorth ? 7.4 : 4.6;
+    const zScr = isNorth ? -99.9 : 77.6;
+    const zRec = isNorth ? -100.4 : 78.1;
     const screen = new THREE.Mesh(
       new THREE.BoxGeometry(scrW, scrH, 0.5),
-      new THREE.MeshLambertMaterial({ map: screenTex, emissive: 0x15171b }),
+      isNorth
+        ? new THREE.MeshLambertMaterial({ color: 0x14161a })
+        : new THREE.MeshLambertMaterial({ map: screenTex, emissive: 0x15171b }),
     );
     screen.position.set(0, scrH / 2, zScr);
     scene.add(screen);
     const recess = new THREE.Mesh(
       new THREE.BoxGeometry(recW, recH, 0.4),
-      new THREE.MeshLambertMaterial({ color: 0x3a3e46, emissive: 0x101216 }),
+      new THREE.MeshLambertMaterial(isNorth ? { color: 0x1c1f25 } : { color: 0x3a3e46, emissive: 0x101216 }),
     );
     recess.position.set(0, recH / 2, zRec);
     scene.add(recess);
