@@ -26,9 +26,15 @@ export function applyAtmosphere(t: AtmosphereTargets, sun: SunVectorInfo) {
   const night = sun.isNight;
   const alt = sun.altitudeDeg;
   const sky = skyFor(alt, sun.azimuthDeg < 180);
-  const bg = new THREE.Color(sky.stops[3]).getHex();
+  // Bluer than the reference palette while the sun is high, so the white roofs stand out against the sky
+  const clear = night ? 0 : Math.min(1, Math.max(0, (alt - 6) / 25));
+  const blue = new THREE.Color('#3f86cf');
+  const stops = sky.stops.map(
+    (c, i) => '#' + new THREE.Color(c).lerp(blue, (i === 1 || i === 2 ? 0.55 : 0.5) * clear).getHexString(),
+  ) as typeof sky.stops;
+  const bg = new THREE.Color(stops[3]).getHex();
   (t.scene.background as THREE.Color).setHex(bg);
-  t.sky.paint(sky.stops);
+  t.sky.paint(stops);
   const mid = new THREE.Color(sky.stops[1]).lerp(new THREE.Color(sky.stops[2]), 0.5);
   // sun by day, moon by night
   const dir = night ? new THREE.Vector3(0.5, 0.62, -0.6) : new THREE.Vector3(sun.dirX, sun.dirY, sun.dirZ);
@@ -42,7 +48,7 @@ export function applyAtmosphere(t: AtmosphereTargets, sun: SunVectorInfo) {
   t.seaMat.color.set(night ? '#0b2236' : '#1f6a95');
   for (const c of t.sky.clouds) {
     c.visible = !night;
-    (c.material as THREE.SpriteMaterial).color.set(sky.stops[2]).lerp(new THREE.Color(0xffffff), 0.7);
+    (c.material as THREE.SpriteMaterial).color.set(stops[2]).lerp(new THREE.Color(0xffffff), 0.7);
   }
   t.arch.setAtmosphere(night);
   (t.field.outfield.material as THREE.MeshLambertMaterial).color.setHex(night ? 0xffffff : 0xf4f2d2);
@@ -53,16 +59,16 @@ export function applyAtmosphere(t: AtmosphereTargets, sun: SunVectorInfo) {
   }
   for (const g of t.floodlights.glows) g.visible = night;
   for (const c of t.floodlights.cones) c.visible = night;
-  // bloom: strong around the floodlights at night, a soft sun-and-roof glow by day
-  t.bloom.strength = night ? 0.45 : 0.2;
+  // bloom: around the floodlights at night only, since by day it smears the white roofs
+  t.bloom.strength = night ? 0.45 : 0;
   t.bloom.threshold = night ? 0.92 : 0.95;
   // aerial haze: distant city, sea and trees fade into the horizon colour
   (t.scene.fog as THREE.Fog).color.setHex(bg);
-  t.hemi.intensity = night ? 1.05 : 0.8;
+  t.hemi.intensity = night ? 1.05 : 0.88;
   t.hemi.color.copy(mid).lerp(new THREE.Color(0xffffff), night ? 0.55 : 0.4);
   t.hemi.groundColor.setHex(night ? 0x10141d : 0x2b2f2a);
   t.sunLight.castShadow = !night;
-  t.sunLight.intensity = night ? 0.55 : 1.1 + 1.0 * Math.min(1, Math.max(0, (alt - 4) / 30));
+  t.sunLight.intensity = night ? 0.55 : 0.72 + 0.65 * Math.min(1, Math.max(0, (alt - 4) / 30));
   t.sunLight.color
     .set(night ? '#dbe8ff' : sky.disc)
     .lerp(new THREE.Color(sky.stops[3]), alt < 15 ? (15 - Math.max(alt, 0)) / 30 : 0);
@@ -70,8 +76,8 @@ export function applyAtmosphere(t: AtmosphereTargets, sun: SunVectorInfo) {
   else t.sunLight.position.set(sun.dirX * 220, Math.max(30, sun.dirY * 220), sun.dirZ * 220);
   // golden hour: warmer, lower, more contrasty light
   const golden = night ? 0 : Math.min(1, Math.max(0, (26 - alt) / 20));
-  t.renderer.toneMappingExposure = 1 + 0.12 * golden;
-  t.hemi.intensity -= 0.3 * golden;
+  t.renderer.toneMappingExposure = 0.98 + 0.12 * golden;
+  t.hemi.intensity -= 0.25 * golden;
   t.sunLight.intensity *= 1 + 0.6 * golden;
   t.sunLight.color.lerp(new THREE.Color('#ff9f55'), 0.8 * golden);
   for (const h of t.floodlights.heads)
