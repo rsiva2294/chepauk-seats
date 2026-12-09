@@ -334,7 +334,7 @@ export function buildStadiumArchitecture(
   const mediaShelfMat = new THREE.MeshStandardMaterial({ color: 0xc9dfd0, roughness: 0.6 });
   const trussMat = new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.35, metalness: 0.55 });
   const roofTopMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f1ea,
+    color: 0xd6d2c8,
     roughness: 0.55,
     metalness: 0.04,
     side: THREE.FrontSide,
@@ -1364,7 +1364,7 @@ export function buildStadiumArchitecture(
       soffitWarmMat.color.setHex(night ? 0x5a5751 : 0xd8cdb8);
       fasciaMat.color.setHex(night ? 0x626975 : 0xe6e2d8);
       trussMat.color.setHex(night ? 0x8a92a0 : 0xe8edf2);
-      roofTopMat.color.setHex(night ? 0xb4bcc6 : 0xf4f1ea);
+      roofTopMat.color.setHex(night ? 0xb4bcc6 : 0xd6d2c8);
       roofUnderMat.color.setHex(night ? 0x8e8677 : 0xe6decb);
       glassMat.envMapIntensity = night ? 0.35 : 1.75;
     },
